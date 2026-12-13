@@ -15,8 +15,6 @@ import { useApp } from '../appContext';
 import { Button, Modal, Field, Chips, ModeIcon } from './ui';
 import {
   modes,
-  momentsOf,
-  timeLabel,
   groups,
   modeInfo,
   asDate,
@@ -60,10 +58,8 @@ export function CheckDialog() {
     [sleep, setSleep] = useState(''),
     [quality, setQuality] = useState(''),
     [time, setTime] = useState(nowTime(now));
-  const history = momentsOf(day);
   return (
     <Modal kicker="此刻的状态" title="现在感觉怎么样？" onClose={close}>
-      <p className="dialog-intro">只记这个时刻。同一天可以记几次，也可以一次都不记。</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -90,12 +86,22 @@ export function CheckDialog() {
         />
         <Chips
           label="心绪"
-          values={['Calm', 'Clear', 'Scattered', 'Groggy', 'Overstimulated', 'Tired']}
+          values={[
+            'Calm',
+            'Clear',
+            'Happy',
+            'Excited',
+            'Wired',
+            'Scattered',
+            'Groggy',
+            'Overstimulated',
+            'Tired',
+          ]}
           value={mind}
           onChange={setMind}
         />
-        <Field label="一句备注（选填）">
-          <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field label="此刻的想法（选填）">
+          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         <details className="disclosure">
           <summary>也记下睡眠</summary>
@@ -132,25 +138,6 @@ export function CheckDialog() {
           </Button>
         </div>
       </form>
-      {!!history.length && (
-        <details className="disclosure">
-          <summary>当天已记的状态（{history.length}）</summary>
-          {history.map((c, i) => (
-            <p className="moment-record" key={i}>
-              <b>{timeLabel(c.at)}</b>{' '}
-              {[
-                recordedLabel(c.mind),
-                c.energy && '精力' + recordedLabel(c.energy),
-                c.sleep && '睡眠 ' + c.sleep + ' 小时',
-                recordedLabel(c.quality),
-                c.note,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          ))}
-        </details>
-      )}
     </Modal>
   );
 }

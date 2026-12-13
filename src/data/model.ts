@@ -364,7 +364,9 @@ export const timeLabel = (iso: string) =>
     hourCycle: 'h23',
   });
 export const momentsOf = (d: Day) =>
-  [...(d.check ? [d.check] : []), ...(d.moments ?? [])].sort((a, b) => a.at.localeCompare(b.at));
+  [...(d.check ? [d.check] : []), ...(d.moments ?? [])].sort(
+    (a, b) => Date.parse(a.at) - Date.parse(b.at),
+  );
 export const thoughtsOf = (p: Prefs): Thought[] =>
   p.thoughts ?? [
     ...(p.north ? [{ id: 'north', type: '原则' as const, text: p.north }] : []),

@@ -1,5 +1,5 @@
 .nav-utilities,
-.manual-top,
+.manual-tab,
 .date-navigate,
 .date-open,
 .inline-actions,
@@ -12,7 +12,6 @@
 .manual-tabs,
 .book-filters,
 .micro-shelf,
-.moment-line,
 .carry-night,
 .old-intention {
   display: flex;
@@ -22,14 +21,14 @@
 .nav-utilities {
   gap: 14px;
 }
-.manual-top {
+.manual-tab {
   font-size: 12px;
   color: var(--muted);
   padding: 8px;
   border-radius: 7px;
 }
-.manual-top:hover,
-.manual-top.active {
+.manual-tab:hover,
+.manual-tab[aria-expanded='true'] {
   background: var(--wash);
   color: var(--forest);
 }
@@ -115,32 +114,17 @@
   padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.moment-line {
-  margin-top: 15px;
-  color: var(--muted);
-  font-size: 12px;
-  gap: 10px;
-}
-.moment-line .text-link {
-  margin-left: auto;
-}
 .paper-index {
   font-size: 10px;
   letter-spacing: 0.06em;
   color: var(--warm);
   border-bottom: 1px solid #bdad90;
 }
-.moment-record,
 .carry-night,
 .old-intention {
   padding: 9px 2px;
   font-size: 12px;
   color: var(--muted);
-}
-.moment-record b {
-  font-weight: 600;
-  color: var(--forest);
-  margin-right: 7px;
 }
 .tone-main {
   --tone: #536d81;
@@ -540,7 +524,7 @@
   .nav-utilities {
     gap: 7px;
   }
-  .manual-top {
+  .manual-tab {
     gap: 4px;
     font-size: 11px;
   }
@@ -578,10 +562,10 @@
   .nav-inner {
     gap: 6px;
   }
-  .manual-top {
+  .manual-tab {
     padding-inline: 3px;
   }
-  .manual-top span {
+  .manual-tab span {
     font-size: 11px;
   }
   .date-navigate .icon-button {
@@ -1165,6 +1149,213 @@
   }
 }
 
+/* A book tab opens the same drawer over any page. */
+.manual-tab {
+  min-height: 44px;
+  color: var(--forest);
+}
+@media (min-width: 1001px) {
+  .manual-tab {
+    position: fixed;
+    z-index: 7;
+    top: clamp(132px, 22vh, 240px);
+    right: 0;
+    flex-direction: column;
+    width: 42px;
+    gap: 10px;
+    padding: 14px 5px;
+    border: 1px solid var(--line);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+    background: var(--wash);
+    box-shadow: -2px 3px 10px #2037290b;
+  }
+  .manual-tab span {
+    writing-mode: vertical-rl;
+    letter-spacing: 0.2em;
+    font-weight: 600;
+  }
+  .manual-tab:hover {
+    background: var(--sage);
+  }
+}
+.manual-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(440px, calc(100% - 12px));
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: -10px 0 40px #23332724;
+  overflow: hidden;
+}
+.manual-drawer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: open-manual 0.2s ease-out;
+}
+.manual-drawer .toast {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+.manual-drawer::backdrop {
+  background: #23332735;
+}
+@keyframes open-manual {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.manual-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(18px, env(safe-area-inset-top)) 20px 8px;
+}
+.manual-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 26px;
+  color: var(--forest);
+}
+.manual-head .icon-button {
+  width: 44px;
+  height: 44px;
+}
+.manual-drawer .manual-tabs {
+  margin: 0;
+  padding-inline: 20px;
+}
+.manual-drawer .manual-tabs button {
+  min-height: 44px;
+}
+.manual-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px max(24px, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+.manual-content .thought-grid,
+.manual-content .protocol-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.manual-content .thought-card,
+.manual-content .protocol-card {
+  padding: 14px 16px;
+  gap: 6px;
+}
+.manual-content .thought-card p {
+  font-size: 17px;
+}
+.manual-content .philosophy {
+  padding: 16px 18px;
+}
+.manual-content .philosophy h2 {
+  font-size: 22px;
+}
+.manual-content .philosophy img {
+  height: 100px;
+  opacity: 0.52;
+}
+.manual-content .section-heading h3,
+.manual-content .book-section h2 {
+  font-size: 22px;
+}
+.manual-content .device-settings {
+  flex-direction: column;
+  padding-top: 0;
+  border: 0;
+}
+.manual-content .device-settings > div:last-child {
+  flex-wrap: wrap;
+}
+
+.moment-log {
+  min-width: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.moment-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.moment-heading h2 {
+  font-size: clamp(23px, 2.2vw, 30px);
+}
+.moment-heading .btn {
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 14px;
+}
+.moment-entries {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0 5px 0 0;
+  max-block-size: clamp(12rem, 32dvh, 20rem);
+  overflow: auto;
+}
+.moment-entries:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+.moment-entries li {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+}
+.moment-entries li + li {
+  border-top: 1px solid var(--line);
+}
+.moment-entries time {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--forest);
+  padding-top: 1px;
+}
+.moment-labels {
+  color: var(--forest);
+  font-size: 14px;
+  font-weight: 600;
+}
+.moment-note {
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.moment-labels + .moment-note {
+  margin-top: 3px;
+}
+@media (max-width: 460px) {
+  .workspace-shortcuts {
+    justify-content: space-between;
+  }
+  .workspace-shortcuts button svg {
+    display: none;
+  }
+  .moment-entries li {
+    grid-template-columns: 3.15rem minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
 /* Today's open spread: a timeline and two independent lists. */
 .today-workspace {
   display: grid;
@@ -1176,6 +1367,8 @@
 }
 .today-agenda {
   grid-area: agenda;
+  display: grid;
+  gap: 20px;
   min-width: 0;
 }
 .today-lists {
@@ -1291,9 +1484,18 @@ html:lang(zh-CN) .today-banner h1 {
 @media (max-width: 760px) {
   .today-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'lists' 'agenda';
+    grid-template-areas: 'moments' 'lists' 'agenda';
     gap: 24px;
     margin-top: 12px;
+  }
+  .moment-log {
+    grid-area: moments;
+  }
+  .today-agenda {
+    display: contents;
+  }
+  .schedule-today {
+    grid-area: agenda;
   }
   .today-lists {
     grid-template-columns: repeat(2, minmax(0, 1fr));

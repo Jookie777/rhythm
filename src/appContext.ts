@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Day, Entry, Prefs, Todo } from './data/model';
-export type Page = 'Today' | 'Journal' | 'Insights' | 'My Rhythm';
+export type Page = 'Today' | 'Journal' | 'Insights';
 export type ModalState = {
   type:
     | 'check'
@@ -41,6 +41,7 @@ export type AppCtx = {
   modal: ModalState;
   open: (m: NonNullable<ModalState>) => void;
   close: () => void;
+  openManual: () => void;
   notify: (s: string) => void;
   write: (source?: string, resetId?: string) => void;
   activeEntry: string | null;

@@ -63,37 +63,35 @@ export function Button({
 export function Eyebrow({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={'eyebrow ' + className}>{children}</div>;
 }
-export function Modal({
-  title,
-  kicker,
-  children,
+export function DialogFrame({
+  id,
+  labelledBy,
+  className,
   onClose,
-  wide = false,
+  children,
 }: {
-  title: string;
-  kicker: string;
-  children: ReactNode;
+  id?: string;
+  labelledBy: string;
+  className: string;
   onClose: () => void;
-  wide?: boolean;
+  children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
   useEffect(() => {
     const el = ref.current!;
     const previous = document.activeElement as HTMLElement;
     el.showModal();
-    document.body.classList.add('dialog-open');
     return () => {
       el.close();
-      document.body.classList.remove('dialog-open');
-      previous?.focus?.();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   return (
     <dialog
       ref={ref}
-      aria-labelledby={id}
-      className={wide ? 'sheet wide' : 'sheet'}
+      id={id}
+      aria-labelledby={labelledBy}
+      className={className}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -111,6 +109,26 @@ export function Modal({
         }
       }}
     >
+      {children}
+    </dialog>
+  );
+}
+export function Modal({
+  title,
+  kicker,
+  children,
+  onClose,
+  wide = false,
+}: {
+  title: string;
+  kicker: string;
+  children: ReactNode;
+  onClose: () => void;
+  wide?: boolean;
+}) {
+  const id = useId();
+  return (
+    <DialogFrame labelledBy={id} className={wide ? 'sheet wide' : 'sheet'} onClose={onClose}>
       <div className="sheet-head">
         <Eyebrow>
           <span className="tiny-rule" />
@@ -122,7 +140,7 @@ export function Modal({
       </div>
       <h2 id={id}>{title}</h2>
       {children}
-    </dialog>
+    </DialogFrame>
   );
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {

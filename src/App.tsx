@@ -5,7 +5,7 @@ import {
   Sun,
   BookOpen,
   ChartNoAxesColumnIncreasing,
-  Compass,
+  PanelRightOpen,
   RotateCcw,
   LockKeyhole,
   Check,
@@ -18,18 +18,18 @@ import { keyDate, newDay, uid } from './data/model';
 import { Today } from './pages/Today';
 import { Journal } from './pages/Journal';
 import { Insights } from './pages/Insights';
-import { MyRhythm } from './pages/MyRhythm';
+import { ManualDrawer } from './components/ManualDrawer';
 import { Dialogs } from './components/Dialogs';
 const links = [
   { page: 'Today', icon: Sun, path: 'today' },
   { page: 'Journal', icon: BookOpen, path: 'journal' },
   { page: 'Insights', icon: ChartNoAxesColumnIncreasing, path: 'insights' },
-  { page: 'My Rhythm', icon: Compass, path: 'my-rhythm' },
 ] as const;
 const fromHash = (): Page => links.find((l) => '#' + l.path === location.hash)?.page ?? 'Today';
 export default function App() {
   const book = useBook();
   const [page, setPage] = useState<Page>(fromHash),
+    [manualOpen, setManualOpen] = useState(() => location.hash === '#my-rhythm'),
     [modal, setModal] = useState<ModalState>(null),
     [now, setNow] = useState(new Date()),
     [date, setDate] = useState(keyDate()),
@@ -47,6 +47,7 @@ export default function App() {
     const t = setInterval(() => setNow(new Date()), 15000);
     const hash = () => {
       setPage(fromHash());
+      setManualOpen(location.hash === '#my-rhythm');
       setModal(null);
       window.scrollTo(0, 0);
     };
@@ -74,6 +75,7 @@ export default function App() {
     const url = links.find((l) => l.page === p)!;
     if (location.hash !== '#' + url.path) history.pushState(null, '', '#' + url.path);
     setPage(p);
+    setManualOpen(false);
     setModal(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
@@ -102,24 +104,37 @@ export default function App() {
     }
     setModal(m);
   };
-  const navItems = links
-    .filter((l) => l.page !== 'My Rhythm')
-    .map(({ page: p, icon: I, path }) => (
-      <a
-        key={p}
-        href={'#' + path}
-        aria-current={page === p ? 'page' : undefined}
-        className={'nav-item ' + (page === p ? 'active' : '')}
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey) return;
-          e.preventDefault();
-          nav(p);
-        }}
-      >
-        <I size={17} />
-        <span>{pageName[p]}</span>
-      </a>
-    ));
+  const openManual = () => setManualOpen(true);
+  const closeManual = () => {
+    setManualOpen(false);
+    if (location.hash === '#my-rhythm') history.replaceState(null, '', '#today');
+  };
+  const navItems = links.map(({ page: p, icon: I, path }) => (
+    <a
+      key={p}
+      href={'#' + path}
+      aria-current={page === p ? 'page' : undefined}
+      className={'nav-item ' + (page === p ? 'active' : '')}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        nav(p);
+      }}
+    >
+      <I size={17} />
+      <span>{pageName[p]}</span>
+    </a>
+  ));
+  const toast = (
+    <div role="status" aria-live="polite" className={'toast ' + (msg ? 'show' : '')}>
+      {msg && (
+        <>
+          <Check size={15} />
+          {msg}
+        </>
+      )}
+    </div>
+  );
   return (
     <Context.Provider
       value={{
@@ -135,6 +150,7 @@ export default function App() {
           if (k !== date) selectEntry(null);
         },
         open,
+        openManual,
         close: () => setModal(null),
         modal,
         notify,
@@ -165,17 +181,21 @@ export default function App() {
             {navItems}
           </nav>
           <div className="nav-utilities">
-            <button
-              className={'manual-top ' + (page === 'My Rhythm' ? 'active' : '')}
-              aria-current={page === 'My Rhythm' ? 'page' : undefined}
-              onClick={() => nav('My Rhythm')}
-            >
-              <Compass size={16} />
-              <span>生活手册</span>
-            </button>
             <button className="reset-top" onClick={() => open({ type: 'reset' })}>
               <RotateCcw size={15} />
               找回节奏
+            </button>
+            <button
+              type="button"
+              className="manual-tab"
+              aria-haspopup="dialog"
+              aria-expanded={manualOpen}
+              aria-controls={manualOpen ? 'life-manual' : undefined}
+              onClick={openManual}
+              disabled={!book.ready}
+            >
+              <PanelRightOpen size={17} />
+              <span>生活手册</span>
             </button>
           </div>
         </div>
@@ -189,17 +209,15 @@ export default function App() {
         </div>
       )}
       <main id="main" className={'main page-' + page.replace(' ', '').toLowerCase()}>
-        {book.ready && page !== 'My Rhythm' && <DateStrip />}
+        {book.ready && <DateStrip />}
         {!book.ready ? (
           <p className="loading">正在读取手记…</p>
         ) : page === 'Today' ? (
           <Today />
         ) : page === 'Journal' ? (
           <Journal key={date} />
-        ) : page === 'Insights' ? (
-          <Insights />
         ) : (
-          <MyRhythm />
+          <Insights />
         )}
       </main>
       <footer className="footer">
@@ -213,15 +231,8 @@ export default function App() {
       <nav className="mobile-nav" aria-label="移动端主导航">
         {navItems}
       </nav>
+      {book.ready && manualOpen ? <ManualDrawer onClose={closeManual} status={toast} /> : toast}
       {modal && <Dialogs key={modal.type + (modal.id ?? '')} />}
-      <div role="status" aria-live="polite" className={'toast ' + (msg ? 'show' : '')}>
-        {msg && (
-          <>
-            <Check size={15} />
-            {msg}
-          </>
-        )}
-      </div>
     </Context.Provider>
   );
 }

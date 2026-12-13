@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { MomentLog } from '../components/MomentLog';
 import { TodoPanel } from '../components/TodoList';
 import { DayBlocks } from '../components/DayBlocks';
 import {
   ArrowDownUp,
+  Activity,
   Bookmark,
   ChevronDown,
   ChevronRight,
@@ -16,15 +18,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useApp } from '../appContext';
-import {
-  clock,
-  nowTime,
-  dateLabel,
-  offset,
-  pinnedThought,
-  momentsOf,
-  timeLabel,
-} from '../data/model';
+import { clock, nowTime, dateLabel, offset, pinnedThought } from '../data/model';
 import { timeRange } from '../data/catalog';
 import { todoListName } from '../data/labels';
 import { Button } from '../components/ui';
@@ -35,6 +29,7 @@ function WorkspaceShortcuts() {
     <nav className="workspace-shortcuts" aria-label="跳到今日的某一栏">
       {(
         [
+          { id: 'moments', label: '状态', Icon: Activity },
           { id: 'schedule', label: '行程', Icon: CalendarDays },
           { id: 'day', label: todoListName.day, Icon: ListChecks },
           { id: 'life', label: todoListName.life, Icon: BookMarked },
@@ -42,7 +37,7 @@ function WorkspaceShortcuts() {
       ).map(({ id, label, Icon }) => (
         <button
           type="button"
-          lang={id === 'schedule' ? undefined : 'en'}
+          lang={id === 'day' || id === 'life' ? 'en' : undefined}
           key={id}
           aria-controls={'today-' + id}
           onClick={() => {
@@ -59,12 +54,11 @@ function WorkspaceShortcuts() {
   );
 }
 export function Today() {
-  const { day, date, today, now, prefs, days, open, nav, write } = useApp();
+  const { day, date, today, now, prefs, days, open, openManual, write } = useApp();
   const [archive, setArchive] = useState(false);
   const pin = pinnedThought(prefs),
     at = nowTime(now),
-    isToday = date === today,
-    moments = momentsOf(day);
+    isToday = date === today;
   const previous = (days[offset(date, -1)]?.blocks ?? []).filter(
     (b) => b.overnight && b.end > '00:00',
   );
@@ -94,7 +88,8 @@ export function Today() {
               type="button"
               className="banner-principle"
               title={pin.text}
-              onClick={() => nav('My Rhythm')}
+              aria-haspopup="dialog"
+              onClick={openManual}
             >
               <Bookmark size={13} />
               <span>{pin.text}</span>
@@ -111,6 +106,7 @@ export function Today() {
       <WorkspaceShortcuts />
       <div className="today-workspace">
         <div className="today-agenda">
+          <MomentLog />
           <section className="schedule-today" aria-labelledby="today-schedule">
             <div className="section-heading">
               <h2 tabIndex={-1} id="today-schedule">
@@ -178,17 +174,6 @@ export function Today() {
               </div>
             )}
           </section>
-          <div className="moment-line">
-            <Sun size={17} />
-            <span>
-              {moments.length
-                ? '最近一次状态 · ' + timeLabel(moments[moments.length - 1].at)
-                : '此刻的状态，想记再记。'}
-            </span>
-            <button className="text-link" onClick={() => open({ type: 'check' })}>
-              记下状态 <Plus size={13} />
-            </button>
-          </div>
         </div>
         <aside className="today-lists" aria-label="待办清单">
           <TodoPanel key={date} scope="day" />

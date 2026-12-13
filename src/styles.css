@@ -924,7 +924,7 @@ button:active:not(:disabled) {
   gap: 5px;
   text-decoration: underline;
 }
-.dialog-open {
+body:has(dialog[open]) {
   overflow: hidden;
 }
 .sheet {

@@ -23,7 +23,6 @@ export const pageName = {
   Today: '今日',
   Journal: '手记',
   Insights: '回望',
-  'My Rhythm': '生活手册',
 } as const;
 export const todoListName = { day: "Today's TODOs", life: 'Life TODOs' } as const;
 const recordedLabels: Readonly<Record<string, string>> = {
@@ -31,6 +30,9 @@ const recordedLabels: Readonly<Record<string, string>> = {
   Steady: '平稳',
   High: '充沛',
   Calm: '平静',
+  Happy: '开心',
+  Excited: '激动',
+  Wired: '亢奋',
   Clear: '清醒',
   Scattered: '心绪不宁',
   Groggy: '昏沉',
