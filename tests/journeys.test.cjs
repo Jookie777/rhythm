@@ -65,10 +65,8 @@ test('同一日期贯穿排程、备忘录、领悟、调整记录与周视图�
     await click(dlg().getByLabelText('放在「今日」的提醒位置'));
     await click(button(dlg(), '保存'));
     await nav('今日');
-    assert.ok(
-      within(main().getByRole('complementary')).getByText('换个地方，再决定。', { exact: true }),
-    );
-    await click(button(main(), '选一个调整方法'));
+    assert.ok(main().getByRole('button', { name: '换个地方，再决定。' }));
+    await click(button(ui, '找回节奏'));
     await click(button(dlg(), '一直起不了床'));
     assert.ok(dlg().getByText('“换个地方，再决定。”'));
     await click(button(dlg(), '下一步'));

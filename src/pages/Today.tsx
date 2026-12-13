@@ -3,8 +3,6 @@ import { TodoPanel } from '../components/TodoList';
 import { DayBlocks } from '../components/DayBlocks';
 import {
   ArrowDownUp,
-  ArrowRight,
-  ArrowUpRight,
   Bookmark,
   ChevronDown,
   ChevronRight,
@@ -12,10 +10,11 @@ import {
   Compass,
   Feather,
   LayoutTemplate,
+  ListChecks,
+  CalendarDays,
+  BookMarked,
   Plus,
-  RotateCcw,
   Sun,
-  Waves,
 } from 'lucide-react';
 import { useApp } from '../appContext';
 import {
@@ -30,6 +29,34 @@ import {
 import { timeRange } from '../data/catalog';
 import { Button, Eyebrow } from '../components/ui';
 import { ActionMenu } from '../components/ActionMenu';
+// Hashes select top-level pages; in-page shortcuts move focus without changing the route.
+function WorkspaceShortcuts() {
+  return (
+    <nav className="workspace-shortcuts" aria-label="跳到今日的某一栏">
+      {(
+        [
+          { id: 'schedule', label: '行程', Icon: CalendarDays },
+          { id: 'day', label: '当天待办', Icon: ListChecks },
+          { id: 'life', label: '生活待办', Icon: BookMarked },
+        ] as const
+      ).map(({ id, label, Icon }) => (
+        <button
+          type="button"
+          key={id}
+          aria-controls={'today-' + id}
+          onClick={() => {
+            const heading = document.getElementById('today-' + id);
+            heading?.focus({ preventScroll: true });
+            heading?.scrollIntoView({ block: 'start' });
+          }}
+        >
+          <Icon size={14} />
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
 export function Today() {
   const { day, date, today, now, prefs, days, open, nav, write } = useApp();
   const [archive, setArchive] = useState(false);
@@ -42,44 +69,56 @@ export function Today() {
   );
   return (
     <>
-      <section className="hero">
+      <section className="hero today-banner">
         <div aria-hidden="true" className="hero-art" />
         <div className="hero-content">
-          <div className="hero-date">
-            <Sun size={14} />
-            {date === today ? '今日手记' : '日间手记'}
-            <span className="mini-dot" />
-            {isToday ? clock(at) : dateLabel(date)}
-          </div>
-          <h1>
-            今天，<em>按自己的节奏。</em>
-          </h1>
-          <p className="hero-tagline">用心过日子，不必时刻用力。</p>
-          <button className="pocket-principle" onClick={() => nav('My Rhythm')}>
-            <Bookmark size={13} />
-            <span>{pin?.text ?? '翻开我的生活手册'}</span>
-            <ChevronRight size={13} />
-          </button>
-          <div className="hero-actions">
-            <button className="mode-pill" onClick={() => write('Daily note')}>
-              <Feather size={14} />
+          <div className="banner-meta">
+            <div className="hero-date">
+              <Sun size={14} />
+              {isToday ? '今日手记' : '日间手记'}
+              <span className="mini-dot" />
+              {isToday ? clock(at) : dateLabel(date)}
+            </div>
+            <button type="button" className="banner-write" onClick={() => write('Daily note')}>
+              <Feather size={13} />
               随手写几句
             </button>
           </div>
+          <h1>
+            {isToday ? '今天，' : '这一天，'}
+            <em>按自己的节奏。</em>
+          </h1>
+          {pin ? (
+            <button
+              type="button"
+              className="banner-principle"
+              title={pin.text}
+              onClick={() => nav('My Rhythm')}
+            >
+              <Bookmark size={13} />
+              <span>{pin.text}</span>
+              <ChevronRight size={13} />
+            </button>
+          ) : (
+            <p className="banner-tagline">用心过日子，不必时刻用力。</p>
+          )}
         </div>
         <span className="plate" aria-hidden="true">
           图 01　／　河谷
         </span>
       </section>
-      <div className="daily-grid">
-        <div className="day-left">
-          <section className="schedule-today">
+      <WorkspaceShortcuts />
+      <div className="today-workspace">
+        <div className="today-agenda">
+          <section className="schedule-today" aria-labelledby="today-schedule">
             <div className="section-heading">
               <div>
                 <Eyebrow>
                   <i className="number">01</i> 时间的去向
                 </Eyebrow>
-                <h2>当天行程</h2>
+                <h2 tabIndex={-1} id="today-schedule">
+                  当天行程
+                </h2>
               </div>
               <div className="inline-actions">
                 <Button variant="primary" onClick={() => open({ type: 'compose' })}>
@@ -146,7 +185,6 @@ export function Today() {
               </div>
             )}
           </section>
-          <TodoPanel />
           <div className="moment-line">
             <Sun size={17} />
             <span>
@@ -159,35 +197,9 @@ export function Today() {
             </button>
           </div>
         </div>
-        <aside className="day-aside">
-          <section className="intention-card">
-            <div className="aside-top">
-              <Eyebrow>
-                <Bookmark size={15} /> 最近想记住
-              </Eyebrow>
-              <span className="paper-index">{pin?.type ?? '生活手册'}</span>
-            </div>
-            <p className="intention-text">{pin?.text ?? '留一句下次想再遇见的话。'}</p>
-            <button className="subtle-link" onClick={() => nav('My Rhythm')}>
-              翻开生活手册 <ArrowUpRight size={13} />
-            </button>
-            <img className="sprig" src="/art/sprig.svg" alt="" />
-          </section>
-          <section className="reset-card">
-            <Eyebrow>
-              <Waves size={17} /> 稍作停顿
-            </Eyebrow>
-            <h3>找回自己的节奏</h3>
-            <p>
-              心里有点乱，或是手机放不下？
-              <br />
-              从一个做得到的小动作开始。
-            </p>
-            <Button variant="outline" onClick={() => open({ type: 'reset' })}>
-              <RotateCcw size={14} />
-              选一个调整方法 <ArrowRight size={14} />
-            </Button>
-          </section>
+        <aside className="today-lists" aria-label="待办清单">
+          <TodoPanel key={date} scope="day" />
+          <TodoPanel scope="life" />
         </aside>
       </div>
     </>

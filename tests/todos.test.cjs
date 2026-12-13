@@ -18,7 +18,8 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
   await store.restore({ version: 3, days: [d], entries: [], prefs: initialPrefs(), todos: [] });
   const root = createRoot(document.getElementById('root')),
     ui = within(document.body);
-  const panel = () => within(ui.getByRole('region', { name: '待办清单' })),
+  const daily = () => within(ui.getByRole('region', { name: '当天待办', exact: true })),
+    life = () => within(ui.getByRole('region', { name: '生活待办', exact: true })),
     dialog = () => within(ui.getByRole('dialog'));
   const timeline = () => within(ui.getByRole('region', { name: '有开始时间的行程' }));
   const click = (el) => act(async () => fireEvent.click(el));
@@ -39,26 +40,29 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
   const more = (title) => '待办「' + title + '」的更多操作';
   try {
     await act(async () => root.render(createElement(App)));
-    await capture(panel(), '添加一件当天的小事', '添加当天待办', '回一条消息');
+    // The two lists can be used together without switching context or losing a draft.
+    await fill(life().getByLabelText('添加一件以后想做的事'), '先想想');
+    await capture(daily(), '添加一件当天的小事', '添加当天待办', '回一条消息');
+    assert.equal(life().getByLabelText('添加一件以后想做的事').value, '先想想');
     assert.equal(find('回一条消息').blockId, null);
-    await press(panel(), '生活待办');
-    await capture(panel(), '添加一件以后想做的事', '添加生活待办', '预约签证');
+    await capture(life(), '添加一件以后想做的事', '添加生活待办', '预约签证');
     assert.equal(find('预约签证').date, null);
-    await press(panel(), '排到今天');
-    await press(panel(), '当天待办');
+    await press(life(), '排到今天');
     // Choose the right row when several unassigned tasks can be scheduled.
-    await press(within(cb(panel(), '预约签证').closest('.todo-line')), '放进行程');
+    await press(within(cb(daily(), '预约签证').closest('.todo-line')), '放进行程');
     await click(dialog().getByRole('radio', { name: /处理杂务/ }));
     await press(dialog(), '放进这个时段');
     assert.equal(find('预约签证').blockId, shared.id);
     await click(cb(timeline(), '预约签证'));
     assert.ok(find('预约签证').completedAt);
     assert.equal(data().length, 2);
-    await press(panel(), '生活待办');
-    await click(panel().getByText('已完成（1）'));
-    assert.equal(cb(panel(), '预约签证').checked, true);
-    await click(cb(panel(), '预约签证'));
+    await click(life().getByText('已完成（1）'));
+    await click(daily().getByText('已完成（1）'));
+    assert.equal(cb(daily(), '预约签证').checked, true);
+    assert.equal(cb(life(), '预约签证').checked, true);
+    await click(cb(life(), '预约签证'));
     assert.equal(cb(timeline(), '预约签证').checked, false);
+    assert.equal(cb(daily(), '预约签证').checked, false);
     await menu(timeline(), '「处理杂务」的更多操作', '移除时段');
     assert.equal(find('预约签证').blockId, null);
     assert.equal(find('预约签证').date, today);
@@ -73,37 +77,37 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
     assert.equal(find('回一条消息').blockId, shared.id);
     assert.ok(find('整理证件').blockId);
     // Moving to a date with no Day record is valid. It still appears in the calendar.
-    await menu(panel(), more('预约签证'), '编辑与安排');
+    await menu(life(), more('预约签证'), '编辑与安排');
     await fill(dialog().getByLabelText('安排在哪一天（可以留空）'), tomorrow);
     await press(dialog(), '保存待办');
     assert.equal(find('预约签证').blockId, null);
     assert.equal(find('预约签证').date, tomorrow);
+    await fill(life().getByLabelText('添加一件以后想做的事'), '周末学一首歌');
     await press(ui, dateLabel(today));
     await press(dialog(), dateLabel(tomorrow));
-    await press(panel(), '当天待办');
-    assert.equal(panel().queryByLabelText('完成「回一条消息」'), null);
-    await press(panel(), '放进行程');
+    assert.equal(life().getByLabelText('添加一件以后想做的事').value, '周末学一首歌');
+    assert.equal(daily().queryByLabelText('完成「回一条消息」'), null);
+    await press(daily(), '放进行程');
     await fill(dialog().getByLabelText('预计用时（分钟）'), '45');
     await fill(dialog().getByLabelText('开始时间（可自动安排）'), '11:00');
     await press(dialog(), '加入行程');
     assert.ok(timeline().getByText('11:00–11:45'));
     assert.ok(cb(timeline(), '预约签证'));
     // A conflicting custom start cannot be committed.
-    await capture(panel(), '添加一件当天的小事', '添加当天待办', '打印行程单');
-    await press(panel(), '放进行程');
+    await capture(daily(), '添加一件当天的小事', '添加当天待办', '打印行程单');
+    await press(daily(), '放进行程');
     await click(dialog().getByRole('radio', { name: '单独留一段时间' }));
     await fill(dialog().getByLabelText('开始时间（可自动安排）'), '11:15');
     assert.ok(button(dialog(), '加入行程').disabled);
     assert.match(dialog().getByRole('alert').textContent, /重叠/);
     await press(dialog(), '关闭对话框');
-    await menu(panel(), more('打印行程单'), '移入生活待办');
+    await menu(daily(), more('打印行程单'), '移入生活待办');
     assert.equal(find('打印行程单').date, null);
-    await press(panel(), '生活待办');
-    await menu(panel(), more('打印行程单'), '移除待办');
+    await menu(life(), more('打印行程单'), '移除待办');
     assert.equal(find('打印行程单'), undefined);
-    await press(panel(), '撤销移除');
+    await press(life(), '撤销移除');
     assert.equal(find('打印行程单').scope, 'life');
-    await menu(panel(), more('预约签证'), '暂不安排日期');
+    await menu(life(), more('预约签证'), '暂不安排日期');
     assert.deepEqual(
       [find('预约签证').scope, find('预约签证').date, find('预约签证').blockId],
       ['life', null, null],

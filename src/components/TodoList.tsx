@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   ArrowRight,
   BookMarked,
@@ -56,14 +56,14 @@ export function TodoCapture({
         aria-label={label}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={label}
+        placeholder={blockId ? label : scope === 'day' ? '记一件小事…' : '记下以后想做的事…'}
       />
       <button
         type="submit"
         disabled={!title.trim()}
         aria-label={'添加' + (blockId ? '时段' : scope === 'life' ? '生活' : '当天') + '待办'}
       >
-        添加 <CornerDownLeft size={12} />
+        <span>添加</span> <CornerDownLeft size={12} />
       </button>
     </form>
   );
@@ -107,19 +107,19 @@ export function BlockTodoPreview({ id }: { id: string }) {
   );
 }
 
-export function TodoPanel() {
+const previewSize = 3;
+
+export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
   const { date, today, todos, days, open, notify } = useApp();
-  const [scope, setScope] = useState<Todo['scope']>('day'),
-    [removed, setRemoved] = useState<Todo | null>(null);
+  const [removed, setRemoved] = useState<Todo | null>(null),
+    [expanded, setExpanded] = useState(false);
+  const moreId = useId(),
+    isDay = scope === 'day';
   const items = scope === 'life' ? inLife(todos) : onDay(todos, date),
-    active = items.filter((t) => !t.completedAt),
+    active = items.filter((t) => !t.completedAt).reverse(),
     done = items
       .filter((t) => t.completedAt)
       .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!));
-  const caption =
-    scope === 'life'
-      ? '以后想做的事，先收在这里。哪天想做，再放进那天。'
-      : '只记这一天想做的事。需要留时间，就把它放进行程。';
   const when = (key: string) => (key === today ? '今天' : dateLabel(key));
   const row = (t: Todo) => {
     const linked =
@@ -212,23 +212,16 @@ export function TodoPanel() {
     );
   };
   return (
-    <section className="todo-panel" aria-label="待办清单">
+    <section className={'todo-panel todos-' + scope} aria-labelledby={'today-' + scope}>
       <div className="todo-head">
-        <div>
-          <Eyebrow>
-            <i className="number">02</i> 手边的事
-          </Eyebrow>
-          <h2>待办清单</h2>
-        </div>
-        <div className="todo-switch" role="group" aria-label="清单范围">
-          {(['day', 'life'] as const).map((s) => (
-            <button type="button" key={s} aria-pressed={s === scope} onClick={() => setScope(s)}>
-              {s === 'day' ? '当天待办' : '生活待办'}
-            </button>
-          ))}
-        </div>
+        <Eyebrow>
+          <i className="number">{isDay ? '02' : '03'}</i>
+          {isDay ? '这一天想做的' : '先留给以后'}
+        </Eyebrow>
+        <h2 id={'today-' + scope} tabIndex={-1}>
+          {isDay ? '当天待办' : '生活待办'}
+        </h2>
       </div>
-      <p className="section-sub">{caption}</p>
       <TodoCapture
         key={'capture:' + scope + (scope === 'day' ? date : '')}
         scope={scope}
@@ -257,9 +250,26 @@ export function TodoPanel() {
           </button>
         </div>
       )}
-      {active.map(row)}
+      {active.slice(0, previewSize).map(row)}
+      {active.length > previewSize && (
+        <>
+          <button
+            type="button"
+            className="text-link todo-more"
+            aria-controls={moreId}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? '收起其余待办' : '再看 ' + (active.length - previewSize) + ' 项'}
+            <ChevronDown size={13} />
+          </button>
+          <div className="todo-overflow" id={moreId} data-expanded={expanded}>
+            {active.slice(previewSize).map(row)}
+          </div>
+        </>
+      )}
       {done.length > 0 && (
-        <details className="todo-done" key={'done:' + scope + date}>
+        <details className="todo-done" key={isDay ? date : 'life-done'}>
           <summary>已完成（{done.length}）</summary>
           {done.map(row)}
         </details>
