@@ -1,4 +1,4 @@
-import { BlockTodoPreview } from './TodoList';
+import { BlockChecklist } from './TodoList';
 import { inBlock } from '../data/todos';
 import { ListTodo } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
@@ -304,10 +304,10 @@ function BlockRow({
       <div className="flow-rail">
         <i />
       </div>
-      <div className="block-body">
+      <div className="flow-block" role="group" aria-label={b.title}>
         <button
           type="button"
-          className="flow-block"
+          className="block-summary"
           aria-label={'编辑「' + b.title + '」'}
           onClick={() => open({ type: 'block', id: b.id })}
         >
@@ -326,7 +326,7 @@ function BlockRow({
           </span>
           <span className="flow-end">{lengthOf(b) > 0 ? lengthLabel(lengthOf(b)) : ''}</span>
         </button>
-        <BlockTodoPreview id={b.id} />
+        <BlockChecklist id={b.id} />
       </div>
       <ActionMenu
         label={'「' + b.title + '」的更多操作'}

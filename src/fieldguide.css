@@ -84,7 +84,7 @@
 }
 .fresh-plan h3 {
   font-size: 26px;
-  margin: 12px 0 6px;
+  margin: 0 0 6px;
 }
 .fresh-plan > p,
 .reading-empty,
@@ -817,8 +817,7 @@
 }
 @media (max-width: 430px) {
   .draggable-line .flow-block {
-    gap: 7px;
-    padding-inline: 3px;
+    --block-icon: 28px;
   }
   .draggable-line .flow-end {
     display: none;
@@ -1115,21 +1114,19 @@
   .draggable-line .flow-block {
     grid-column: 2;
     grid-row: 2;
-    min-height: 41px;
-    padding: 4px 3px 5px;
-    gap: 9px;
+    --block-inset: 6px;
+    --block-gap: 9px;
+  }
+  .flow-block:not(:has(.block-checks)) {
     border-bottom: 0;
+  }
+  .block-summary {
+    min-height: 44px;
+    padding-block: 4px;
   }
   .draggable-line > .action-host {
     grid-column: 3;
     grid-row: 1 / span 2;
-  }
-  .draggable-line.is-current {
-    background: var(--wash);
-    border-radius: 7px;
-  }
-  .draggable-line.is-current .flow-block {
-    border: 0;
   }
   .more-trigger {
     min-height: 44px;
@@ -1195,17 +1192,14 @@
   container-type: inline-size;
 }
 .todo-head {
-  margin-bottom: 12px;
+  margin: 0 0 12px;
 }
-.todo-head h2 {
-  margin: 9px 0 0;
+.schedule-today .section-heading h2 {
+  margin: 0;
 }
 .todos-life {
   padding-top: 18px;
   border-top: 1px solid var(--line);
-}
-.todos-life .eyebrow {
-  color: var(--warm);
 }
 .todo-more {
   padding: 10px 2px;
@@ -1312,9 +1306,8 @@ html:lang(zh-CN) .today-banner h1 {
     padding-top: 0;
     border-top: 0;
   }
-  .today-lists .todo-head h2 {
+  .today-lists .todo-head {
     font-size: clamp(19px, 4.1vw, 25px);
-    margin-top: 6px;
   }
   .workspace-shortcuts {
     position: sticky;
@@ -1477,10 +1470,6 @@ html:lang(zh-CN) .today-banner h1 {
   margin-top: 8px;
 }
 .todo-done h3 {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 3px 8px;
   padding: 8px 0 3px;
   font-family: var(--sans);
   font-weight: 600;
@@ -1488,23 +1477,8 @@ html:lang(zh-CN) .today-banner h1 {
   font-size: 12px;
   color: var(--muted);
 }
-.todo-done h3 small {
-  font-size: 11px;
-  font-weight: 400;
-}
-.draggable-line .block-body {
-  grid-column: 4;
-  min-width: 0;
-}
-.block-body > .flow-block {
-  width: 100%;
-}
-.block-body:has(.block-checks) > .flow-block {
-  border-bottom-color: transparent;
-}
 .block-checks {
-  padding: 0 4px 8px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 10px 7px calc(var(--block-inset) + var(--block-icon) + var(--block-gap));
 }
 .block-checks .todo-check {
   font-size: 13px;
@@ -1559,16 +1533,6 @@ html:lang(zh-CN) .today-banner h1 {
 .todo-placement small {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-}
-@media (max-width: 760px) {
-  .draggable-line .block-body {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .block-checks {
-    padding: 0 3px 4px;
-    border: 0;
-  }
 }
 @media (max-width: 610px) {
   .todo-capture input {

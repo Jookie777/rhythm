@@ -20,7 +20,6 @@ import { todoListName } from '../data/labels';
 import { inBlock, inLife, onDay } from '../data/todos';
 import { deleteTodo, putTodo } from '../data/store';
 import { ActionMenu } from './ActionMenu';
-import { Eyebrow } from './ui';
 
 export function TodoCapture({
   scope,
@@ -88,22 +87,15 @@ export function TodoCheck({ item }: { item: Todo }) {
   );
 }
 
-export function BlockTodoPreview({ id }: { id: string }) {
+export function BlockChecklist({ id }: { id: string }) {
   const { todos, date } = useApp(),
-    items = inBlock(todos, date, id),
-    [all, setAll] = useState(false);
+    items = inBlock(todos, date, id);
   if (!items.length) return null;
   return (
-    <div className="block-checks" aria-label="时段待办">
-      {(all ? items : items.slice(0, 2)).map((t) => (
+    <div className="block-checks">
+      {items.map((t) => (
         <TodoCheck key={t.id} item={t} />
       ))}
-      {items.length > 2 && (
-        <button className="text-link" onClick={() => setAll(!all)}>
-          {all ? '收起' : '另有 ' + (items.length - 2) + ' 项'}
-          <ChevronDown size={12} />
-        </button>
-      )}
     </div>
   );
 }
@@ -114,8 +106,7 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
   const { date, today, todos, days, open, notify } = useApp();
   const [removed, setRemoved] = useState<Todo | null>(null),
     [expanded, setExpanded] = useState(false);
-  const moreId = useId(),
-    isDay = scope === 'day';
+  const moreId = useId();
   const items = scope === 'life' ? inLife(todos) : onDay(todos, date),
     active = items.filter((t) => !t.completedAt).reverse(),
     done = items
@@ -214,15 +205,9 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
   };
   return (
     <section className={'todo-panel todos-' + scope} aria-labelledby={'today-' + scope}>
-      <div className="todo-head">
-        <Eyebrow>
-          <i className="number">{isDay ? '02' : '03'}</i>
-          {isDay ? '这一天想做的' : '先留给以后'}
-        </Eyebrow>
-        <h2 id={'today-' + scope} tabIndex={-1} lang="en">
-          {todoListName[scope]}
-        </h2>
-      </div>
+      <h2 className="todo-head" id={'today-' + scope} tabIndex={-1} lang="en">
+        {todoListName[scope]}
+      </h2>
       <TodoCapture
         key={'capture:' + scope + (scope === 'day' ? date : '')}
         scope={scope}
@@ -271,9 +256,7 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
       )}
       {done.length > 0 && (
         <div className="todo-done" role="group" aria-label="已完成">
-          <h3>
-            已完成 <small>最近完成的在前</small>
-          </h3>
+          <h3>已完成</h3>
           {done.map(row)}
         </div>
       )}

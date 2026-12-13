@@ -504,16 +504,38 @@ button:active:not(:disabled) {
   background: var(--paper);
 }
 .flow-block {
+  --block-inset: 10px;
+  --block-icon: 38px;
+  --block-gap: 15px;
+  grid-column: 4;
   min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+.flow-block:has(.block-checks) {
+  margin-block: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.block-summary {
+  width: 100%;
   display: flex;
   align-items: center;
-  text-align: left;
-  gap: 15px;
-  padding: 15px 11px 15px 10px;
-  border-bottom: 1px solid var(--line);
+  text-align: start;
+  gap: var(--block-gap);
+  padding: 15px 11px 15px var(--block-inset);
+  border-radius: inherit;
   min-height: 74px;
 }
-.flow-block:hover {
+.block-summary .kind-icon {
+  width: var(--block-icon);
+}
+.flow-block:has(.block-checks) .block-summary {
+  min-height: 44px;
+  padding-block: 10px 2px;
+}
+.flow-block:hover,
+.flow-block:focus-within {
   background: var(--wash);
   border-radius: 7px;
 }
@@ -1814,7 +1836,7 @@ input[type='checkbox'] {
   .daily-grid {
     gap: 48px;
   }
-  .flow-block {
+  .block-summary {
     min-height: 80px;
   }
 }
@@ -1845,8 +1867,9 @@ input[type='checkbox'] {
     padding: 18px;
   }
   .flow-block {
-    gap: 11px;
-    padding-left: 7px;
+    --block-gap: 11px;
+    --block-inset: 7px;
+    --block-icon: 34px;
   }
   .flow-line {
     grid-template-columns: 40px 18px minmax(0, 1fr);
@@ -1959,10 +1982,6 @@ input[type='checkbox'] {
   }
   .flow-line {
     grid-template-columns: 32px 15px minmax(0, 1fr);
-  }
-  .flow-block {
-    gap: 8px;
-    padding: 13px 4px;
   }
   .flow-end {
     display: none;
@@ -2136,11 +2155,6 @@ input[type='checkbox'] {
   }
   .flow-line {
     grid-template-columns: 37px 18px minmax(0, 1fr);
-  }
-  .flow-block {
-    gap: 11px;
-    min-height: 70px;
-    padding: 11px 5px;
   }
   .flow-time {
     font-size: 11px;

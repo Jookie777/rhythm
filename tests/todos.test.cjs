@@ -94,6 +94,11 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
     await press(dialog(), '关闭对话框');
     assert.equal(find('回一条消息').blockId, shared.id);
     assert.ok(find('整理证件').blockId);
+    const sharedBlock = within(timeline().getByRole('group', { name: '处理杂务' }));
+    assert.equal(sharedBlock.getAllByRole('checkbox').length, 3);
+    await click(sharedBlock.getByText('整理证件'));
+    assert.equal(ui.queryByRole('dialog'), null);
+    assert.equal(cb(completed(daily()), '整理证件').checked, true);
     // Moving to a date with no Day record is valid. It still appears in the calendar.
     await menu(life(), more('预约签证'), '编辑与安排');
     await fill(dialog().getByLabelText('安排在哪一天（可以留空）'), tomorrow);
