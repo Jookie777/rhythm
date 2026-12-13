@@ -1,3 +1,4 @@
+import { TodoDialog, BlockTodosDialog } from './TodoDialogs';
 import { Composer } from './Composer';
 import { ThoughtDialog, EventDialog, ImportNote } from './BookDialogs';
 import { useState } from 'react';
@@ -17,6 +18,10 @@ import {
 import { ResetDialog } from './ResetDialog';
 export function Dialogs() {
   switch (useApp().modal?.type) {
+    case 'todo':
+      return <TodoDialog />;
+    case 'blockTodos':
+      return <BlockTodosDialog />;
     case 'compose':
       return <Composer />;
     case 'event':
@@ -161,10 +166,15 @@ function RoutineEditor() {
   );
 }
 function HistoryDialog() {
-  const { days, date, today, selectDate, entries, close } = useApp(),
+  const { days, date, today, selectDate, entries, todos, close } = useApp(),
     [v, set] = useState(date);
   const keys = Array.from(
-    new Set([...Object.keys(days), ...Object.values(entries).map((e) => e.date), today]),
+    new Set([
+      ...Object.keys(days),
+      ...Object.values(entries).map((e) => e.date),
+      ...Object.values(todos).flatMap((t) => (t.date ? [t.date] : [])),
+      today,
+    ]),
   )
     .sort()
     .reverse();
@@ -212,7 +222,7 @@ function BackupDialog() {
   return (
     <Modal title="留一份备份" kicker="我的数据" onClose={close}>
       <p className="dialog-intro">
-        手记保存在当前浏览器中。备份包含所有手记、日程、调整记录和个人设置。文件没有加密，请放在只有自己能访问的地方。
+        手记保存在当前浏览器中。备份包含所有手记、待办、日程、调整记录和个人设置。文件没有加密，请放在只有自己能访问的地方。
       </p>
       <Button variant="primary" onClick={exportBook}>
         <Download size={16} />
@@ -243,8 +253,18 @@ function BackupDialog() {
         {backup && (
           <>
             <p className="info-strip">
-              备份中有 {backup.days.length} 天的记录、{backup.entries.length}{' '}
-              篇手记。要用这份备份替换当前浏览器中的数据吗？
+              备份中有 {backup.days.length} 天的记录、{backup.entries.length} 篇手记、
+              {backup.todos?.length ??
+                backup.days.reduce(
+                  (n, d) =>
+                    n +
+                    d.blocks.reduce(
+                      (total, b) => total + b.tasks.filter((t) => t.trim()).length,
+                      0,
+                    ),
+                  0,
+                )}{' '}
+              项待办。要用这份备份替换当前浏览器中的数据吗？
             </p>
             <Button
               variant="outline"

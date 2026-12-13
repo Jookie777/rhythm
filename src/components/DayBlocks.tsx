@@ -1,3 +1,6 @@
+import { BlockTodoPreview } from './TodoList';
+import { inBlock } from '../data/todos';
+import { ListTodo } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import {
   closestCenter,
@@ -45,9 +48,9 @@ const collisionWithinList: CollisionDetection = (args) => {
     return [];
   return closestCenter(args);
 };
-type Removed = { block: Block; index: number; next?: string; previous?: string };
+type Removed = { links: string[]; block: Block; index: number; next?: string; previous?: string };
 export function DayBlocks({ children }: { children: ReactNode }) {
-  const { day, date } = useApp();
+  const { day, date, todos } = useApp();
   const [removed, setRemoved] = useState<Removed[]>([]);
   const timed = day.blocks.filter((b) => b.start),
     loose = day.blocks.filter((b) => !b.start),
@@ -56,24 +59,37 @@ export function DayBlocks({ children }: { children: ReactNode }) {
     const i = day.blocks.findIndex((v) => v.id === b.id);
     setRemoved((list) => [
       ...list,
-      { block: b, index: i, next: day.blocks[i + 1]?.id, previous: day.blocks[i - 1]?.id },
+      {
+        links: inBlock(todos, date, b.id).map((t) => t.id),
+        block: b,
+        index: i,
+        next: day.blocks[i + 1]?.id,
+        previous: day.blocks[i - 1]?.id,
+      },
     ]);
     updateDay(date, (d) => ({ ...d, blocks: d.blocks.filter((v) => v.id !== b.id) }));
   }
   function undo() {
     if (!last) return;
-    updateDay(date, (d) => {
-      if (d.blocks.some((b) => b.id === last.block.id)) return d;
-      const next = d.blocks.findIndex((b) => b.id === last.next),
-        prev = d.blocks.findIndex((b) => b.id === last.previous);
-      const result = [...d.blocks];
-      result.splice(
-        next >= 0 ? next : prev >= 0 ? prev + 1 : Math.min(last.index, result.length),
-        0,
-        last.block,
-      );
-      return { ...d, blocks: result };
-    });
+    updateDay(
+      date,
+      (d) => {
+        if (d.blocks.some((b) => b.id === last.block.id)) return d;
+        const next = d.blocks.findIndex((b) => b.id === last.next),
+          prev = d.blocks.findIndex((b) => b.id === last.previous);
+        const result = [...d.blocks];
+        result.splice(
+          next >= 0 ? next : prev >= 0 ? prev + 1 : Math.min(last.index, result.length),
+          0,
+          last.block,
+        );
+        return { ...d, blocks: result };
+      },
+      last.links
+        .map((id) => todos[id])
+        .filter((t) => t && t.date === date && !t.blockId)
+        .map((t) => ({ ...t, blockId: last.block.id })),
+    );
     setRemoved((list) => list.slice(0, -1));
   }
   return (
@@ -288,27 +304,30 @@ function BlockRow({
       <div className="flow-rail">
         <i />
       </div>
-      <button
-        type="button"
-        className="flow-block"
-        aria-label={'编辑「' + b.title + '」'}
-        onClick={() => open({ type: 'block', id: b.id })}
-      >
-        <span className={'kind-icon tone-' + g}>
-          <I size={18} />
-        </span>
-        <span className="flow-text">
-          <span className="block-title">
-            {b.title}
-            {current && <small className="now-tag">此刻</small>}
+      <div className="block-body">
+        <button
+          type="button"
+          className="flow-block"
+          aria-label={'编辑「' + b.title + '」'}
+          onClick={() => open({ type: 'block', id: b.id })}
+        >
+          <span className={'kind-icon tone-' + g}>
+            <I size={18} />
           </span>
-          <span className="block-detail">
-            {groupInfo[g].name}
-            {b.detail ? ' · ' + b.detail : ''}
+          <span className="flow-text">
+            <span className="block-title">
+              {b.title}
+              {current && <small className="now-tag">此刻</small>}
+            </span>
+            <span className="block-detail">
+              {groupInfo[g].name}
+              {b.detail ? ' · ' + b.detail : ''}
+            </span>
           </span>
-        </span>
-        <span className="flow-end">{lengthOf(b) > 0 ? lengthLabel(lengthOf(b)) : ''}</span>
-      </button>
+          <span className="flow-end">{lengthOf(b) > 0 ? lengthLabel(lengthOf(b)) : ''}</span>
+        </button>
+        <BlockTodoPreview id={b.id} />
+      </div>
       <ActionMenu
         label={'「' + b.title + '」的更多操作'}
         items={[
@@ -318,6 +337,7 @@ function BlockRow({
             icon: Copy,
             run: () => open({ type: 'block', id: b.id, copy: true }),
           },
+          { label: '时段待办', icon: ListTodo, run: () => open({ type: 'blockTodos', id: b.id }) },
           { label: '移除时段', icon: Trash2, remove: true, run: remove },
         ]}
       />

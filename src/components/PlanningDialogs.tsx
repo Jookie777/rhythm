@@ -376,17 +376,6 @@ export function BlockDialog() {
             placeholder="这段时间想怎么过？"
           />
         </Field>
-        <details className="disclosure">
-          <summary>
-            这个时段的小事项 <span>选填</span>
-          </summary>
-          <Field label="每行一件事">
-            <textarea
-              value={b.tasks.join('\n')}
-              onChange={(e) => patch({ tasks: e.target.value.split('\n') })}
-            />
-          </Field>
-        </details>
         <label className="tick-line">
           <input
             type="checkbox"

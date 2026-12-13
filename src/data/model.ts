@@ -121,14 +121,36 @@ const prefsSchema = z.object({
     )
     .optional(),
 });
+const todoSchema = z
+  .object({
+    id,
+    title: z.string().trim().min(1),
+    scope: z.enum(['day', 'life']),
+    date: date.nullable(),
+    blockId: id.nullable(),
+    createdAt: z.iso.datetime(),
+    completedAt: z.iso.datetime().nullable(),
+  })
+  .superRefine((t, ctx) => {
+    if (!t.date && (t.scope === 'day' || t.blockId))
+      ctx.addIssue({ code: 'custom', message: '当天待办或时段待办需要日期' });
+  });
+export type Todo = z.infer<typeof todoSchema>;
 export const backupSchema = z
   .object({
-    version: z.union([z.literal(1), z.literal(2)]),
+    version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    todos: z.array(todoSchema).optional(),
     days: z.array(daySchema),
     entries: z.array(entrySchema),
     prefs: prefsSchema,
   })
   .superRefine((v, ctx) => {
+    if (v.version === 3 && !v.todos) ctx.addIssue({ code: 'custom', message: '备份缺少待办清单' });
+    if (v.todos && new Set(v.todos.map((t) => t.id)).size !== v.todos.length)
+      ctx.addIssue({ code: 'custom', message: '备份中含有重复待办' });
+    const byDay = new Map(v.days.map((d) => [d.date, new Set(d.blocks.map((b) => b.id))]));
+    if (v.todos?.some((t) => t.blockId && (!t.date || !byDay.get(t.date)?.has(t.blockId))))
+      ctx.addIssue({ code: 'custom', message: '备份中的待办关联到了不存在的时段' });
     if (
       new Set(v.days.map((d) => d.date)).size !== v.days.length ||
       new Set(v.entries.map((e) => e.id)).size !== v.entries.length

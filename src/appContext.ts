@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Day, Entry, Prefs } from './data/model';
+import type { Day, Entry, Prefs, Todo } from './data/model';
 export type Page = 'Today' | 'Journal' | 'Insights' | 'My Rhythm';
 export type ModalState = {
   type:
@@ -17,7 +17,9 @@ export type ModalState = {
     | 'compose'
     | 'thought'
     | 'event'
-    | 'importNote';
+    | 'importNote'
+    | 'todo'
+    | 'blockTodos';
   id?: string;
   dayKey?: string;
   copy?: boolean;
@@ -35,6 +37,7 @@ export type AppCtx = {
   days: Record<string, Day>;
   entries: Record<string, Entry>;
   prefs: Prefs;
+  todos: Record<string, Todo>;
   modal: ModalState;
   open: (m: NonNullable<ModalState>) => void;
   close: () => void;

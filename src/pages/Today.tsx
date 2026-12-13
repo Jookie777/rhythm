@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TodoPanel } from '../components/TodoList';
 import { DayBlocks } from '../components/DayBlocks';
 import {
   ArrowDownUp,
@@ -145,6 +146,7 @@ export function Today() {
               </div>
             )}
           </section>
+          <TodoPanel />
           <div className="moment-line">
             <Sun size={17} />
             <span>
