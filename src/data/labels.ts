@@ -25,6 +25,7 @@ export const pageName = {
   Insights: '回望',
   'My Rhythm': '生活手册',
 } as const;
+export const todoListName = { day: "Today's TODOs", life: 'Life TODOs' } as const;
 const recordedLabels: Readonly<Record<string, string>> = {
   Low: '偏低',
   Steady: '平稳',

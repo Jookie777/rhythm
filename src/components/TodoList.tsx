@@ -16,6 +16,7 @@ import {
 import { useApp } from '../appContext';
 import { dateLabel, uid, type Todo } from '../data/model';
 import { timeRange } from '../data/catalog';
+import { todoListName } from '../data/labels';
 import { inBlock, inLife, onDay } from '../data/todos';
 import { deleteTodo, putTodo } from '../data/store';
 import { ActionMenu } from './ActionMenu';
@@ -119,7 +120,7 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
     active = items.filter((t) => !t.completedAt).reverse(),
     done = items
       .filter((t) => t.completedAt)
-      .sort((a, b) => b.completedAt!.localeCompare(a.completedAt!));
+      .sort((a, b) => Date.parse(b.completedAt!) - Date.parse(a.completedAt!));
   const when = (key: string) => (key === today ? '今天' : dateLabel(key));
   const row = (t: Todo) => {
     const linked =
@@ -218,8 +219,8 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
           <i className="number">{isDay ? '02' : '03'}</i>
           {isDay ? '这一天想做的' : '先留给以后'}
         </Eyebrow>
-        <h2 id={'today-' + scope} tabIndex={-1}>
-          {isDay ? '当天待办' : '生活待办'}
+        <h2 id={'today-' + scope} tabIndex={-1} lang="en">
+          {todoListName[scope]}
         </h2>
       </div>
       <TodoCapture
@@ -269,10 +270,12 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
         </>
       )}
       {done.length > 0 && (
-        <details className="todo-done" key={isDay ? date : 'life-done'}>
-          <summary>已完成（{done.length}）</summary>
+        <div className="todo-done" role="group" aria-label="已完成">
+          <h3>
+            已完成 <small>最近完成的在前</small>
+          </h3>
           {done.map(row)}
-        </details>
+        </div>
       )}
     </section>
   );

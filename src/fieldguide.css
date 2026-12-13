@@ -1476,12 +1476,21 @@ html:lang(zh-CN) .today-banner h1 {
 .todo-done {
   margin-top: 8px;
 }
-.todo-done summary {
-  width: fit-content;
-  padding: 6px 0;
+.todo-done h3 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  padding: 8px 0 3px;
+  font-family: var(--sans);
+  font-weight: 600;
+  letter-spacing: normal;
   font-size: 12px;
   color: var(--muted);
-  cursor: pointer;
+}
+.todo-done h3 small {
+  font-size: 11px;
+  font-weight: 400;
 }
 .draggable-line .block-body {
   grid-column: 4;
@@ -1576,8 +1585,7 @@ html:lang(zh-CN) .today-banner h1 {
   .todo-check,
   .block-checks .todo-check,
   .todo-quick,
-  .todo-capture button,
-  .todo-done summary {
+  .todo-capture button {
     min-height: 44px;
   }
   .todo-line .more-trigger {

@@ -27,6 +27,7 @@ import {
   timeLabel,
 } from '../data/model';
 import { timeRange } from '../data/catalog';
+import { todoListName } from '../data/labels';
 import { Button, Eyebrow } from '../components/ui';
 import { ActionMenu } from '../components/ActionMenu';
 // Hashes select top-level pages; in-page shortcuts move focus without changing the route.
@@ -36,12 +37,13 @@ function WorkspaceShortcuts() {
       {(
         [
           { id: 'schedule', label: '行程', Icon: CalendarDays },
-          { id: 'day', label: '当天待办', Icon: ListChecks },
-          { id: 'life', label: '生活待办', Icon: BookMarked },
+          { id: 'day', label: todoListName.day, Icon: ListChecks },
+          { id: 'life', label: todoListName.life, Icon: BookMarked },
         ] as const
       ).map(({ id, label, Icon }) => (
         <button
           type="button"
+          lang={id === 'schedule' ? undefined : 'en'}
           key={id}
           aria-controls={'today-' + id}
           onClick={() => {

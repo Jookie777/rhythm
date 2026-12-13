@@ -18,8 +18,8 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
   await store.restore({ version: 3, days: [d], entries: [], prefs: initialPrefs(), todos: [] });
   const root = createRoot(document.getElementById('root')),
     ui = within(document.body);
-  const daily = () => within(ui.getByRole('region', { name: '当天待办', exact: true })),
-    life = () => within(ui.getByRole('region', { name: '生活待办', exact: true })),
+  const daily = () => within(ui.getByRole('region', { name: "Today's TODOs", exact: true })),
+    life = () => within(ui.getByRole('region', { name: 'Life TODOs', exact: true })),
     dialog = () => within(ui.getByRole('dialog'));
   const timeline = () => within(ui.getByRole('region', { name: '有开始时间的行程' }));
   const click = (el) => act(async () => fireEvent.click(el));
@@ -56,8 +56,26 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
     await click(cb(timeline(), '预约签证'));
     assert.ok(find('预约签证').completedAt);
     assert.equal(data().length, 2);
-    await click(life().getByText('已完成（1）'));
-    await click(daily().getByText('已完成（1）'));
+    const completed = (area) => within(area.getByRole('group', { name: '已完成' }));
+    const checkedNames = (area) =>
+      completed(area)
+        .getAllByRole('checkbox', { checked: true })
+        .map((el) => el.getAttribute('aria-label'));
+    assert.deepEqual(checkedNames(life()), ['完成「预约签证」']);
+    assert.equal(cb(completed(daily()), '预约签证').closest('details'), null);
+    // Finish the earlier-created task later. Rechecking the other one must reorder them again.
+    await act(async () =>
+      store.putTodo({ ...find('预约签证'), completedAt: '2020-01-01T12:00:00Z' }),
+    );
+    await click(cb(daily(), '回一条消息'));
+    assert.deepEqual(checkedNames(daily()), ['完成「回一条消息」', '完成「预约签证」']);
+    await click(cb(life(), '预约签证'));
+    await act(async () =>
+      store.putTodo({ ...find('回一条消息'), completedAt: '2020-01-02T12:00:00Z' }),
+    );
+    await click(cb(timeline(), '预约签证'));
+    assert.deepEqual(checkedNames(daily()), ['完成「预约签证」', '完成「回一条消息」']);
+    await click(cb(daily(), '回一条消息'));
     assert.equal(cb(daily(), '预约签证').checked, true);
     assert.equal(cb(life(), '预约签证').checked, true);
     await click(cb(life(), '预约签证'));
