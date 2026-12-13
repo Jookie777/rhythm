@@ -1,0 +1,49 @@
+import { createContext, useContext } from 'react';
+import type { Day, Entry, Prefs } from './data/model';
+export type Page = 'Today' | 'Journal' | 'Insights' | 'My Rhythm';
+export type ModalState = {
+  type:
+    | 'check'
+    | 'mode'
+    | 'intention'
+    | 'block'
+    | 'replan'
+    | 'templates'
+    | 'reset'
+    | 'routine'
+    | 'protocol'
+    | 'backup'
+    | 'date'
+    | 'compose'
+    | 'thought'
+    | 'event'
+    | 'importNote';
+  id?: string;
+  dayKey?: string;
+  copy?: boolean;
+  text?: string;
+  entryId?: string;
+} | null;
+export type AppCtx = {
+  page: Page;
+  nav: (p: Page) => void;
+  day: Day;
+  date: string;
+  today: string;
+  now: Date;
+  selectDate: (key: string) => void;
+  days: Record<string, Day>;
+  entries: Record<string, Entry>;
+  prefs: Prefs;
+  modal: ModalState;
+  open: (m: NonNullable<ModalState>) => void;
+  close: () => void;
+  notify: (s: string) => void;
+  write: (source?: string, resetId?: string) => void;
+  activeEntry: string | null;
+  selectEntry: (id: string | null) => void;
+  pending: number;
+  error: string;
+};
+export const Context = createContext<AppCtx | null>(null);
+export const useApp = () => useContext(Context)!;
