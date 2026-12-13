@@ -6,6 +6,7 @@ import {
   BookOpen,
   ChartNoAxesColumnIncreasing,
   PanelRightOpen,
+  Activity,
   RotateCcw,
   LockKeyhole,
   Check,
@@ -18,6 +19,7 @@ import { keyDate, newDay, uid } from './data/model';
 import { Today } from './pages/Today';
 import { Journal } from './pages/Journal';
 import { Insights } from './pages/Insights';
+import { MomentsDrawer } from './components/MomentLog';
 import { ManualDrawer } from './components/ManualDrawer';
 import { Dialogs } from './components/Dialogs';
 const links = [
@@ -29,7 +31,9 @@ const fromHash = (): Page => links.find((l) => '#' + l.path === location.hash)?.
 export default function App() {
   const book = useBook();
   const [page, setPage] = useState<Page>(fromHash),
-    [manualOpen, setManualOpen] = useState(() => location.hash === '#my-rhythm'),
+    [drawer, setDrawer] = useState<'moments' | 'manual' | null>(() =>
+      location.hash === '#my-rhythm' ? 'manual' : null,
+    ),
     [modal, setModal] = useState<ModalState>(null),
     [now, setNow] = useState(new Date()),
     [date, setDate] = useState(keyDate()),
@@ -47,7 +51,7 @@ export default function App() {
     const t = setInterval(() => setNow(new Date()), 15000);
     const hash = () => {
       setPage(fromHash());
-      setManualOpen(location.hash === '#my-rhythm');
+      setDrawer(location.hash === '#my-rhythm' ? 'manual' : null);
       setModal(null);
       window.scrollTo(0, 0);
     };
@@ -75,7 +79,7 @@ export default function App() {
     const url = links.find((l) => l.page === p)!;
     if (location.hash !== '#' + url.path) history.pushState(null, '', '#' + url.path);
     setPage(p);
-    setManualOpen(false);
+    setDrawer(null);
     setModal(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
@@ -104,9 +108,9 @@ export default function App() {
     }
     setModal(m);
   };
-  const openManual = () => setManualOpen(true);
-  const closeManual = () => {
-    setManualOpen(false);
+  const openManual = () => setDrawer('manual');
+  const closeDrawer = () => {
+    setDrawer(null);
     if (location.hash === '#my-rhythm') history.replaceState(null, '', '#today');
   };
   const navItems = links.map(({ page: p, icon: I, path }) => (
@@ -187,10 +191,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="manual-tab"
+              className="edge-tab manual-tab"
               aria-haspopup="dialog"
-              aria-expanded={manualOpen}
-              aria-controls={manualOpen ? 'life-manual' : undefined}
+              aria-expanded={drawer === 'manual'}
+              aria-controls={drawer === 'manual' ? 'life-manual' : undefined}
               onClick={openManual}
               disabled={!book.ready}
             >
@@ -209,7 +213,29 @@ export default function App() {
         </div>
       )}
       <main id="main" className={'main page-' + page.replace(' ', '').toLowerCase()}>
-        {book.ready && <DateStrip />}
+        {book.ready && (
+          <DateStrip
+            leading={
+              page === 'Today' ? (
+                <button
+                  type="button"
+                  className="edge-tab moments-tab"
+                  title="状态记录"
+                  aria-label="状态记录"
+                  aria-haspopup="dialog"
+                  aria-expanded={drawer === 'moments'}
+                  aria-controls={drawer === 'moments' ? 'moment-log' : undefined}
+                  onClick={() => setDrawer('moments')}
+                >
+                  <Activity size={17} />
+                  <span>
+                    状态<span className="tab-suffix">记录</span>
+                  </span>
+                </button>
+              ) : undefined
+            }
+          />
+        )}
         {!book.ready ? (
           <p className="loading">正在读取手记…</p>
         ) : page === 'Today' ? (
@@ -231,7 +257,13 @@ export default function App() {
       <nav className="mobile-nav" aria-label="移动端主导航">
         {navItems}
       </nav>
-      {book.ready && manualOpen ? <ManualDrawer onClose={closeManual} status={toast} /> : toast}
+      {book.ready && drawer === 'manual' ? (
+        <ManualDrawer onClose={closeDrawer} status={toast} />
+      ) : book.ready && drawer === 'moments' && page === 'Today' ? (
+        <MomentsDrawer onClose={closeDrawer} status={toast} />
+      ) : (
+        toast
+      )}
       {modal && <Dialogs key={modal.type + (modal.id ?? '')} />}
     </Context.Provider>
   );

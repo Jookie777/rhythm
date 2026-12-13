@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { useApp } from '../appContext';
 import { dateLabel, offset, weekStart } from '../data/model';
-export function DateStrip() {
+export function DateStrip({ leading }: { leading?: ReactNode }) {
   const { date, today, page, selectDate, open } = useApp();
   const weekly = page === 'Insights',
     start = weekStart(date),
@@ -10,6 +11,7 @@ export function DateStrip() {
   return (
     <div className="date-strip">
       <div className="date-navigate">
+        {leading}
         <button
           className="icon-button"
           aria-label={weekly ? '上一周' : '前一天'}

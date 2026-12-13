@@ -1,10 +1,8 @@
 import { useState } from 'react';
-import { MomentLog } from '../components/MomentLog';
 import { TodoPanel } from '../components/TodoList';
 import { DayBlocks } from '../components/DayBlocks';
 import {
   ArrowDownUp,
-  Activity,
   Bookmark,
   ChevronDown,
   ChevronRight,
@@ -29,7 +27,6 @@ function WorkspaceShortcuts() {
     <nav className="workspace-shortcuts" aria-label="跳到今日的某一栏">
       {(
         [
-          { id: 'moments', label: '状态', Icon: Activity },
           { id: 'schedule', label: '行程', Icon: CalendarDays },
           { id: 'day', label: todoListName.day, Icon: ListChecks },
           { id: 'life', label: todoListName.life, Icon: BookMarked },
@@ -105,76 +102,73 @@ export function Today() {
       </section>
       <WorkspaceShortcuts />
       <div className="today-workspace">
-        <div className="today-agenda">
-          <MomentLog />
-          <section className="schedule-today" aria-labelledby="today-schedule">
-            <div className="section-heading">
-              <h2 tabIndex={-1} id="today-schedule">
-                当天行程
-              </h2>
-              <div className="inline-actions">
-                <Button variant="primary" onClick={() => open({ type: 'compose' })}>
-                  <Plus size={15} />
-                  安排行程
-                </Button>
-                <ActionMenu
-                  label="当天行程选项"
-                  items={[
-                    ...(day.blocks.length
-                      ? [
-                          {
-                            label: '重排余下时间',
-                            icon: ArrowDownUp,
-                            run: () => open({ type: 'replan' }),
-                          },
-                        ]
-                      : []),
-                    {
-                      label: '日程模板',
-                      icon: LayoutTemplate,
-                      run: () => open({ type: 'templates' }),
-                    },
-                  ]}
-                />
-              </div>
+        <section className="schedule-today" aria-labelledby="today-schedule">
+          <div className="section-heading">
+            <h2 tabIndex={-1} id="today-schedule">
+              当天行程
+            </h2>
+            <div className="inline-actions">
+              <Button variant="primary" onClick={() => open({ type: 'compose' })}>
+                <Plus size={15} />
+                安排行程
+              </Button>
+              <ActionMenu
+                label="当天行程选项"
+                items={[
+                  ...(day.blocks.length
+                    ? [
+                        {
+                          label: '重排余下时间',
+                          icon: ArrowDownUp,
+                          run: () => open({ type: 'replan' }),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: '日程模板',
+                    icon: LayoutTemplate,
+                    run: () => open({ type: 'templates' }),
+                  },
+                ]}
+              />
             </div>
-            {day.intention && (
-              <p className="old-intention">
-                <Feather size={14} />
-                {day.intention}
-                <button className="text-link" onClick={() => open({ type: 'intention' })}>
-                  编辑
-                </button>
-              </p>
-            )}
-            {previous.map((b) => (
-              <div className="carry-night" key={b.id}>
-                <Clock3 size={14} />
-                {b.title} · 昨日 {b.start}–今日 {b.end}
-              </div>
-            ))}
-            <DayBlocks key={date}>
-              <div className="fresh-plan">
-                <h3>今天想把时间留给什么？</h3>
-                <p>点「安排行程」，选几个活动或套用工作日组合。</p>
-              </div>
-            </DayBlocks>
-            {!!day.archived.length && (
-              <div className="archived">
-                <button className="text-link" onClick={() => setArchive(!archive)}>
-                  {archive ? '收起' : '查看'}原来的安排（{day.archived.length}）
-                  <ChevronDown size={13} />
-                </button>
-                {archive &&
-                  day.archived.map((b, i) => (
-                    <p key={i}>
-                      {timeRange(b)} · {b.title}
-                    </p>
-                  ))}
-              </div>
-            )}
-          </section>
-        </div>
+          </div>
+          {day.intention && (
+            <p className="old-intention">
+              <Feather size={14} />
+              {day.intention}
+              <button className="text-link" onClick={() => open({ type: 'intention' })}>
+                编辑
+              </button>
+            </p>
+          )}
+          {previous.map((b) => (
+            <div className="carry-night" key={b.id}>
+              <Clock3 size={14} />
+              {b.title} · 昨日 {b.start}–今日 {b.end}
+            </div>
+          ))}
+          <DayBlocks key={date}>
+            <div className="fresh-plan">
+              <h3>今天想把时间留给什么？</h3>
+              <p>点「安排行程」，选几个活动或套用工作日组合。</p>
+            </div>
+          </DayBlocks>
+          {!!day.archived.length && (
+            <div className="archived">
+              <button className="text-link" onClick={() => setArchive(!archive)}>
+                {archive ? '收起' : '查看'}原来的安排（{day.archived.length}）
+                <ChevronDown size={13} />
+              </button>
+              {archive &&
+                day.archived.map((b, i) => (
+                  <p key={i}>
+                    {timeRange(b)} · {b.title}
+                  </p>
+                ))}
+            </div>
+          )}
+        </section>
         <aside className="today-lists" aria-label="待办清单">
           <TodoPanel key={date} scope="day" />
           <TodoPanel scope="life" />

@@ -11,6 +11,8 @@ import {
   Moon,
   Waves,
   X,
+  PanelLeftClose,
+  PanelRightClose,
   Compass,
   Leaf,
   Sunrise,
@@ -111,6 +113,51 @@ export function DialogFrame({
     >
       {children}
     </dialog>
+  );
+}
+export function SideDrawer({
+  id,
+  side,
+  title,
+  icon,
+  onClose,
+  children,
+  status,
+}: {
+  id: string;
+  side: 'left' | 'right';
+  title: string;
+  icon: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  status: ReactNode;
+}) {
+  const CloseIcon = side === 'left' ? PanelLeftClose : PanelRightClose;
+  return (
+    <DialogFrame
+      id={id}
+      labelledBy={id + '-title'}
+      className={'side-drawer drawer-' + side}
+      onClose={onClose}
+    >
+      <header className="drawer-head">
+        <h2 id={id + '-title'}>
+          {icon}
+          {title}
+        </h2>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={onClose}
+          aria-label={'收起' + title}
+          title={'收起' + title}
+        >
+          <CloseIcon size={20} />
+        </button>
+      </header>
+      {children}
+      {status}
+    </DialogFrame>
   );
 }
 export function Modal({

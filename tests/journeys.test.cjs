@@ -25,7 +25,7 @@ test('同一日期贯穿排程、备忘录、领悟、调整记录与周视图�
     });
   };
   const button = (q, n) => q.getByRole('button', { name: n, exact: true });
-  const dlg = () => within(ui.getByRole('dialog'));
+  const dlg = (name) => within(ui.getByRole('dialog', name ? { name, exact: true } : {}));
   const main = () => within(ui.getByRole('main'));
   const nav = async (label) =>
     click(
@@ -45,12 +45,15 @@ test('同一日期贯穿排程、备忘录、领悟、调整记录与周视图�
     await click(dlg().getByLabelText('下次也用这个时长'));
     await click(button(dlg(), '加入当天行程'));
     assert.ok(main().getByText('健身', { exact: true }));
-    await click(button(main(), '记下状态'));
-    await click(button(dlg(), '清醒'));
-    await click(button(dlg(), '记下此刻'));
-    await click(button(main(), '记下状态'));
-    await click(button(dlg(), '平静'));
-    await click(button(dlg(), '记下此刻'));
+    await click(button(main(), '状态记录'));
+    for (const mood of ['清醒', '平静']) {
+      await click(button(dlg('状态记录'), '记下状态'));
+      const form = dlg('现在感觉怎么样？');
+      await click(button(form, mood));
+      await click(button(form, '记下此刻'));
+      assert.ok(dlg('状态记录').getByText(mood));
+    }
+    await click(button(dlg('状态记录'), '收起状态记录'));
     await nav('手记');
     await click(button(main(), '从备忘录带入'));
     await fill(dlg().getByLabelText('标题（选填）'), '窗边的下午');

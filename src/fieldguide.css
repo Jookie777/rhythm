@@ -1,5 +1,5 @@
 .nav-utilities,
-.manual-tab,
+.edge-tab,
 .date-navigate,
 .date-open,
 .inline-actions,
@@ -21,14 +21,14 @@
 .nav-utilities {
   gap: 14px;
 }
-.manual-tab {
+.edge-tab {
   font-size: 12px;
   color: var(--muted);
   padding: 8px;
   border-radius: 7px;
 }
-.manual-tab:hover,
-.manual-tab[aria-expanded='true'] {
+.edge-tab:hover,
+.edge-tab[aria-expanded='true'] {
   background: var(--wash);
   color: var(--forest);
 }
@@ -1149,39 +1149,73 @@
   }
 }
 
-/* A book tab opens the same drawer over any page. */
-.manual-tab {
+/* On a wide screen each closed drawer lives in the outer margin, outside the work area. */
+.edge-tab {
   min-height: 44px;
   color: var(--forest);
+  flex-shrink: 0;
 }
 @media (min-width: 1001px) {
-  .manual-tab {
+  .edge-tab {
     position: fixed;
     z-index: 7;
     top: clamp(132px, 22vh, 240px);
-    right: 0;
     flex-direction: column;
     width: 42px;
     gap: 10px;
     padding: 14px 5px;
     border: 1px solid var(--line);
+    background: var(--wash);
+    box-shadow: 0 3px 10px #2037290b;
+  }
+  .manual-tab {
+    right: 0;
     border-right: 0;
     border-radius: 10px 0 0 10px;
-    background: var(--wash);
-    box-shadow: -2px 3px 10px #2037290b;
   }
-  .manual-tab span {
+  .moments-tab {
+    left: 0;
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+  }
+  .edge-tab > span {
     writing-mode: vertical-rl;
     letter-spacing: 0.2em;
     font-weight: 600;
   }
-  .manual-tab:hover {
+  .edge-tab:hover {
     background: var(--sage);
   }
 }
-.manual-drawer {
+@media (max-width: 1000px) {
+  .moments-tab {
+    min-width: 44px;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .moments-tab .tab-suffix {
+    display: none;
+  }
+  .date-navigate {
+    min-width: 0;
+  }
+  .date-open {
+    min-width: 0;
+  }
+  .date-today {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 400px) {
+  .moments-tab svg {
+    display: none;
+  }
+  .moments-tab {
+    background: var(--wash);
+  }
+}
+.side-drawer {
   position: fixed;
-  inset: 0 0 0 auto;
   width: min(440px, calc(100% - 12px));
   max-width: none;
   height: 100dvh;
@@ -1189,55 +1223,65 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-left: 1px solid var(--line);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: -10px 0 40px #23332724;
   overflow: hidden;
 }
-.manual-drawer[open] {
+.drawer-right {
+  inset: 0 0 0 auto;
+  border-left: 1px solid var(--line);
+  box-shadow: -10px 0 40px #23332724;
+  --drawer-from: 100%;
+}
+.drawer-left {
+  inset: 0 auto 0 0;
+  border-right: 1px solid var(--line);
+  box-shadow: 10px 0 40px #23332724;
+  --drawer-from: -100%;
+}
+.side-drawer[open] {
   display: flex;
   flex-direction: column;
-  animation: open-manual 0.2s ease-out;
+  animation: open-side-drawer 0.2s ease-out;
 }
-.manual-drawer .toast {
+.side-drawer .toast {
   position: absolute;
   bottom: max(16px, env(safe-area-inset-bottom));
 }
-.manual-drawer::backdrop {
+.side-drawer::backdrop {
   background: #23332735;
 }
-@keyframes open-manual {
+@keyframes open-side-drawer {
   from {
-    transform: translateX(100%);
+    transform: translateX(var(--drawer-from));
   }
   to {
     transform: translateX(0);
   }
 }
-.manual-head {
+.drawer-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: max(18px, env(safe-area-inset-top)) 20px 8px;
 }
-.manual-head h2 {
+.drawer-head h2 {
   display: flex;
   align-items: center;
   gap: 9px;
   font-size: 26px;
   color: var(--forest);
 }
-.manual-head .icon-button {
+.drawer-head .icon-button {
   width: 44px;
   height: 44px;
 }
-.manual-drawer .manual-tabs {
+.side-drawer .manual-tabs {
   margin: 0;
   padding-inline: 20px;
 }
-.manual-drawer .manual-tabs button {
+.side-drawer .manual-tabs button {
   min-height: 44px;
 }
 .manual-content {
@@ -1284,31 +1328,37 @@
   flex-wrap: wrap;
 }
 
-.moment-log {
-  min-width: 0;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.moment-heading {
+.moments-content {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
   gap: 12px;
+  padding: 0 20px max(18px, env(safe-area-inset-bottom));
 }
-.moment-heading h2 {
-  font-size: clamp(23px, 2.2vw, 30px);
+.moments-content .date-strip {
+  margin: 0;
+  flex-shrink: 0;
 }
-.moment-heading .btn {
+.moments-content > .btn {
+  align-self: flex-start;
   min-height: 44px;
   padding: 10px 18px;
   font-size: 14px;
+  flex-shrink: 0;
+}
+.moments-empty {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 4px 0;
 }
 .moment-entries {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0 5px 0 0;
-  max-block-size: clamp(12rem, 32dvh, 20rem);
+  min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .moment-entries:focus-visible {
   outline: 2px solid var(--forest);
@@ -1365,10 +1415,8 @@
   gap: clamp(22px, 3vw, 42px);
   margin-top: 25px;
 }
-.today-agenda {
+.schedule-today {
   grid-area: agenda;
-  display: grid;
-  gap: 20px;
   min-width: 0;
 }
 .today-lists {
@@ -1484,18 +1532,9 @@ html:lang(zh-CN) .today-banner h1 {
 @media (max-width: 760px) {
   .today-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'moments' 'lists' 'agenda';
+    grid-template-areas: 'lists' 'agenda';
     gap: 24px;
     margin-top: 12px;
-  }
-  .moment-log {
-    grid-area: moments;
-  }
-  .today-agenda {
-    display: contents;
-  }
-  .schedule-today {
-    grid-area: agenda;
   }
   .today-lists {
     grid-template-columns: repeat(2, minmax(0, 1fr));

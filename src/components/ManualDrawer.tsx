@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   ChevronRight,
   BookOpen,
-  PanelRightClose,
   Feather,
   Leaf,
   LockKeyhole,
@@ -14,7 +13,7 @@ import { useApp } from '../appContext';
 import { setPrefs } from '../data/store';
 import { thoughtsOf, pinnedThought, microSteps, type Prefs } from '../data/model';
 import { appearance } from '../data/labels';
-import { Button, DialogFrame, Eyebrow } from './ui';
+import { Button, SideDrawer, Eyebrow } from './ui';
 export function ManualDrawer({ onClose, status }: { onClose: () => void; status: ReactNode }) {
   const { prefs, open } = useApp(),
     [section, setSection] = useState<'想记住的话' | '调整方法' | '设备与备份'>('想记住的话'),
@@ -22,27 +21,14 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
   const all = thoughtsOf(prefs),
     pin = pinnedThought(prefs);
   return (
-    <DialogFrame
+    <SideDrawer
       id="life-manual"
-      labelledBy="manual-title"
-      className="manual-drawer"
+      side="right"
+      title="生活手册"
+      icon={<BookOpen size={21} />}
       onClose={onClose}
+      status={status}
     >
-      <header className="manual-head">
-        <h2 id="manual-title">
-          <BookOpen size={21} />
-          生活手册
-        </h2>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={onClose}
-          aria-label="收起生活手册"
-          title="收起生活手册"
-        >
-          <PanelRightClose size={20} />
-        </button>
-      </header>
       <div className="manual-tabs" role="group" aria-label="手册章节">
         {(['想记住的话', '调整方法', '设备与备份'] as const).map((v) => (
           <button key={v} aria-pressed={section === v} onClick={() => setSection(v)}>
@@ -199,7 +185,6 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
           </section>
         )}
       </div>
-      {status}
-    </DialogFrame>
+    </SideDrawer>
   );
 }

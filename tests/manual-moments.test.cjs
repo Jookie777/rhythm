@@ -27,12 +27,19 @@ test('状态日志按所选日期和实际时间展示；手册及编辑框逐�
   const button = (q, n) => q.getByRole('button', { name: n, exact: true }),
     click = (el) => act(async () => fireEvent.click(el)),
     fill = (el, value) => act(async () => fireEvent.change(el, { target: { value } }));
-  const log = () => within(main().getByRole('list', { name: '当天的状态记录' }));
+  const log = () => within(dlg('状态记录').getByRole('list', { name: '当天的状态记录' }));
   const dlg = (name) => within(ui.getByRole('dialog', { name, exact: true }));
   const cancel = (el) => act(async () => fireEvent(el, new Event('cancel', { cancelable: true })));
   try {
     await act(async () => root.render(createElement(App)));
     await click(button(main(), '前一天'));
+    const momentsTab = button(main(), '状态记录');
+    assert.equal(momentsTab.getAttribute('aria-expanded'), 'false');
+    assert.equal(main().queryByText('早晨的记录'), null);
+    assert.ok(main().getByRole('heading', { name: '当天行程' }));
+    momentsTab.focus();
+    await click(momentsTab);
+    assert.equal(momentsTab.getAttribute('aria-expanded'), 'true');
     assert.ok(log().getByText('平静 · 精力平稳 · 睡眠 7 小时 · 睡得安稳'));
     const text = '第一次弹顺了这一段。\n明天再试一次。';
     // A backfilled entry belongs between the morning and evening records.
@@ -40,7 +47,7 @@ test('状态日志按所选日期和实际时间展示；手册及编辑框逐�
       ['20:05', '激动', text],
       ['12:10', '开心', '午休散步'],
     ]) {
-      await click(button(main(), '记下状态'));
+      await click(button(dlg('状态记录'), '记下状态'));
       const form = dlg('现在感觉怎么样？');
       assert.ok(button(form, '亢奋'));
       await fill(form.getByLabelText('记录时间'), time);
@@ -48,7 +55,7 @@ test('状态日志按所选日期和实际时间展示；手册及编辑框逐�
       await fill(form.getByLabelText('此刻的想法（选填）'), note);
       await click(button(form, '记下此刻'));
     }
-    assert.equal(ui.queryByRole('dialog'), null);
+    assert.equal(ui.getAllByRole('dialog').length, 1);
     let rows = log().getAllByRole('listitem');
     assert.deepEqual(
       rows.map((r) => r.querySelector('time').textContent),
@@ -56,10 +63,14 @@ test('状态日志按所选日期和实际时间展示；手册及编辑框逐�
     );
     assert.equal(rows[0].querySelector('.moment-note').textContent, text);
     assert.ok(within(rows[1]).getByText('开心'));
-    await click(button(main(), '回到今天'));
-    assert.equal(main().queryByText('午休散步'), null);
-    await click(button(main(), '前一天'));
+    await click(button(dlg('状态记录'), '回到今天'));
+    assert.ok(dlg('状态记录').getByText('这一天还没有状态记录。'));
+    await click(button(dlg('状态记录'), '前一天'));
     assert.ok(log().getByText('早晨的记录'));
+    await cancel(ui.getByRole('dialog', { name: '状态记录' }));
+    assert.equal(document.activeElement, momentsTab);
+    assert.equal(momentsTab.getAttribute('aria-expanded'), 'false');
+    assert.equal(main().queryByRole('list', { name: '当天的状态记录' }), null);
     const draft = main().getByLabelText('添加一件当天的小事');
     await fill(draft, '还没按添加');
     const tab = button(ui, '生活手册');
@@ -90,7 +101,10 @@ test('状态日志按所选日期和实际时间展示；手册及编辑框逐�
     assert.equal(document.activeElement, tab);
     assert.equal(main().getByLabelText('添加一件当天的小事'), draft);
     assert.equal(draft.value, '还没按添加');
+    await click(momentsTab);
     assert.ok(log().getByText('午休散步'));
+    await click(button(dlg('状态记录'), '收起状态记录'));
+    assert.equal(draft.value, '还没按添加');
     // An old bookmark also opens the drawer; closing it returns to a valid route.
     await act(async () => {
       history.pushState(null, '', '#my-rhythm');
