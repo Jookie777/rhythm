@@ -1071,7 +1071,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .flow-line.draggable-line {
     grid-template-columns: 36px minmax(0, 1fr) 40px;
     grid-template-rows: auto auto;
@@ -1143,13 +1143,13 @@
     gap: 9px;
   }
 }
-@media (pointer: coarse) and (max-width: 760px) {
+@media (pointer: coarse) and (max-width: 1000px) {
   .flow-line.draggable-line {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
   }
 }
 
-/* On a wide screen each closed drawer lives in the outer margin, outside the work area. */
+/* The manual stays in the outer margin, outside the work area. */
 .edge-tab {
   min-height: 44px;
   color: var(--forest);
@@ -1173,11 +1173,6 @@
     border-right: 0;
     border-radius: 10px 0 0 10px;
   }
-  .moments-tab {
-    left: 0;
-    border-left: 0;
-    border-radius: 0 10px 10px 0;
-  }
   .edge-tab > span {
     writing-mode: vertical-rl;
     letter-spacing: 0.2em;
@@ -1188,14 +1183,6 @@
   }
 }
 @media (max-width: 1000px) {
-  .moments-tab {
-    min-width: 44px;
-    padding: 4px 6px;
-    gap: 4px;
-  }
-  .moments-tab .tab-suffix {
-    display: none;
-  }
   .date-navigate {
     min-width: 0;
   }
@@ -1204,14 +1191,6 @@
   }
   .date-today {
     flex-shrink: 0;
-  }
-}
-@media (max-width: 400px) {
-  .moments-tab svg {
-    display: none;
-  }
-  .moments-tab {
-    background: var(--wash);
   }
 }
 .side-drawer {
@@ -1328,24 +1307,34 @@
   flex-wrap: wrap;
 }
 
-.moments-content {
+.moment-log {
+  grid-area: moments;
+  align-self: start;
+  position: sticky;
+  top: 16px;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  flex: 1;
-  gap: 12px;
-  padding: 0 20px max(18px, env(safe-area-inset-bottom));
+  gap: 13px;
+  min-width: 0;
+  max-height: calc(100dvh - 32px);
+  padding-inline-end: clamp(14px, 1.4vw, 22px);
+  border-inline-end: 1px solid var(--line);
 }
-.moments-content .date-strip {
+.moment-log-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 8px;
+}
+.moment-log-head h2 {
   margin: 0;
-  flex-shrink: 0;
+  font-size: clamp(21px, 1.6vw, 26px);
 }
-.moments-content > .btn {
-  align-self: flex-start;
+.moment-log-head .btn {
   min-height: 44px;
-  padding: 10px 18px;
-  font-size: 14px;
-  flex-shrink: 0;
+  padding: 8px 11px;
+  font-size: 13px;
 }
 .moments-empty {
   color: var(--muted);
@@ -1366,8 +1355,8 @@
 }
 .moment-entries li {
   display: grid;
-  grid-template-columns: 3.6rem minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+  gap: 8px;
   padding: 10px 0;
 }
 .moment-entries li + li {
@@ -1406,13 +1395,13 @@
   }
 }
 
-/* Today's open spread: a timeline and two independent lists. */
+/* The log has its own readable margin; the plan and both lists keep the primary space. */
 .today-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
-  grid-template-areas: 'agenda lists';
+  grid-template-columns: clamp(220px, 18vw, 300px) minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-areas: 'moments agenda lists';
   align-items: start;
-  gap: clamp(22px, 3vw, 42px);
+  gap: clamp(16px, 1.55vw, 26px);
   margin-top: 25px;
 }
 .schedule-today {
@@ -1425,7 +1414,7 @@
   gap: 22px;
   align-items: start;
   min-width: 0;
-  padding-inline-start: clamp(18px, 2.4vw, 30px);
+  padding-inline-start: clamp(12px, 1.3vw, 21px);
   border-inline-start: 1px solid var(--line);
 }
 .todo-panel {
@@ -1508,15 +1497,35 @@ html:lang(zh-CN) .today-banner h1 {
   font-size: clamp(29px, 3.1vw, 45px);
   margin: 6px 0 4px;
 }
+@media (min-width: 1001px) {
+  .main.page-today,
+  body:has(.page-today) :is(.nav-inner, .footer) {
+    width: min(1620px, calc(100% - 104px));
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .today-workspace {
+    grid-template-columns: clamp(198px, 22vw, 220px) minmax(0, 1.48fr) minmax(0, 1fr);
+    gap: 14px;
+  }
+  .schedule-today .section-heading {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .schedule-today .section-heading h2 {
+    font-size: 28px;
+  }
+  .today-lists .todo-head {
+    font-size: clamp(22px, 2.6vw, 26px);
+  }
+}
 @media (min-width: 1240px) {
   .today-workspace {
-    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-    gap: 28px;
+    grid-template-columns: clamp(224px, 18vw, 300px) minmax(0, 1.03fr) minmax(0, 1fr);
   }
   .today-lists {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 20px;
-    padding-inline-start: 24px;
+    gap: clamp(12px, 1.25vw, 20px);
   }
   .todos-life {
     border-top: 0;
@@ -1532,9 +1541,33 @@ html:lang(zh-CN) .today-banner h1 {
 @media (max-width: 760px) {
   .today-workspace {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'lists' 'agenda';
-    gap: 24px;
+    grid-template-areas: 'moments' 'lists' 'agenda';
+    gap: 18px;
     margin-top: 12px;
+  }
+  .moment-log {
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+    max-height: none;
+    padding: 0 0 10px;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .moment-log-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .moment-entries {
+    max-height: 8rem;
+  }
+  .moment-entries li {
+    padding: 5px 0;
+    grid-template-columns: 2.65rem minmax(0, 1fr);
+    gap: 6px;
   }
   .today-lists {
     grid-template-columns: repeat(2, minmax(0, 1fr));

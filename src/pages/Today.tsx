@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { MomentLog } from '../components/MomentLog';
 import { TodoPanel } from '../components/TodoList';
 import { DayBlocks } from '../components/DayBlocks';
 import {
+  Activity,
   ArrowDownUp,
   Bookmark,
   ChevronDown,
@@ -30,6 +32,7 @@ function WorkspaceShortcuts() {
           { id: 'schedule', label: '行程', Icon: CalendarDays },
           { id: 'day', label: todoListName.day, Icon: ListChecks },
           { id: 'life', label: todoListName.life, Icon: BookMarked },
+          { id: 'moments', label: '状态', Icon: Activity },
         ] as const
       ).map(({ id, label, Icon }) => (
         <button
@@ -102,6 +105,7 @@ export function Today() {
       </section>
       <WorkspaceShortcuts />
       <div className="today-workspace">
+        <MomentLog />
         <section className="schedule-today" aria-labelledby="today-schedule">
           <div className="section-heading">
             <h2 tabIndex={-1} id="today-schedule">
