@@ -2,10 +2,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { mkdir, link, open, readdir, rename, rm } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { copyFile, mkdir, open, readdir, rename, rm } from 'node:fs/promises';
 import { backupSchema, keyDate } from '../src/data/model.ts';
 
-export const backupRoot = join(homedir(), 'Library', 'Application Support', 'Rhythm', 'Backups');
+export const backupRoot = join(homedir(), 'Desktop', '节律数据');
 const protocol = 'rhythm-disk-v1';
 const limit = 32 * 1024 * 1024;
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -141,10 +142,13 @@ export function createBackupHandler(root = backupRoot, now = () => new Date()) {
         await mkdir(history, { recursive: true, mode: 0o700 });
         if (old.savedAt) {
           const name = keyDate(new Date(old.savedAt)) + '_r' + old.revision + '.json';
+          // Synced Desktop folders need not support hard links. Publish only a complete copy.
+          const temp = join(history, '.' + randomUUID() + '.tmp');
           try {
-            await link(latest, join(history, name));
-          } catch (e) {
-            if (e.code !== 'EEXIST') throw e;
+            await copyFile(latest, temp, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE);
+            await rename(temp, join(history, name));
+          } finally {
+            await rm(temp, { force: true });
           }
           await prune(history);
         }

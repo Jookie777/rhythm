@@ -202,7 +202,7 @@ function BackupStatus() {
   }[phase];
   return (
     <>
-      <h3>自动备份到本机</h3>
+      <h3>自动备份到桌面「节律数据」</h3>
       <p role="status">{message}</p>
       {savedAt && (
         <p>
@@ -222,9 +222,9 @@ function BackupStatus() {
       <details className="backup-location">
         <summary>备份位置与恢复方法</summary>
         <p>在访达按 ⇧⌘G，粘贴这个路径：</p>
-        <code>{savedAt && folder ? folder : '~/Library/Application Support/Rhythm/Backups/'}</code>
+        <code>{savedAt && folder ? folder : '~/Desktop/节律数据/'}</code>
         {!savedAt && <p>如果换过浏览器或清除了数据，可以在这里找到原来的备份文件夹。</p>}
-        <p>在「导出或恢复」选择 latest.json，或从 history 文件夹选一个旧版本。备份不上传云端。</p>
+        <p>在「导出或恢复」选择 latest.json，或从 history 文件夹选一个旧版本。</p>
       </details>
     </>
   );
