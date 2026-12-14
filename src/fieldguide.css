@@ -1398,7 +1398,7 @@
 /* The log has its own readable margin; the plan and both lists keep the primary space. */
 .today-workspace {
   display: grid;
-  grid-template-columns: clamp(220px, 18vw, 300px) minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: clamp(204px, 16vw, 260px) minmax(0, 1.45fr) minmax(0, 1fr);
   grid-template-areas: 'moments agenda lists';
   align-items: start;
   gap: clamp(16px, 1.55vw, 26px);
@@ -1505,7 +1505,7 @@ html:lang(zh-CN) .today-banner h1 {
 }
 @media (min-width: 761px) and (max-width: 1000px) {
   .today-workspace {
-    grid-template-columns: clamp(198px, 22vw, 220px) minmax(0, 1.48fr) minmax(0, 1fr);
+    grid-template-columns: clamp(184px, 20vw, 200px) minmax(0, 1.48fr) minmax(0, 1fr);
     gap: 14px;
   }
   .schedule-today .section-heading {
@@ -1521,7 +1521,7 @@ html:lang(zh-CN) .today-banner h1 {
 }
 @media (min-width: 1240px) {
   .today-workspace {
-    grid-template-columns: clamp(224px, 18vw, 300px) minmax(0, 1.03fr) minmax(0, 1fr);
+    grid-template-columns: clamp(204px, 16vw, 260px) minmax(0, 1.03fr) minmax(0, 1fr);
   }
   .today-lists {
     grid-template-columns: repeat(2, minmax(0, 1fr));
