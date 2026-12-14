@@ -88,7 +88,7 @@ test('状态日志按所选日期和实际时间展示；手册及编辑框逐�
     assert.ok(book().getByText('练习结束'));
     await click(button(book(), '设备与备份'));
     await click(button(book(), '导出或恢复'));
-    await click(button(dlg('留一份备份'), '关闭对话框'));
+    await click(button(dlg('导出或恢复'), '关闭对话框'));
     assert.ok(book().getByLabelText('外观'));
     await click(button(book(), '收起生活手册'));
     assert.equal(tab.getAttribute('aria-expanded'), 'false');

@@ -220,9 +220,9 @@ function BackupDialog() {
     [busy, setBusy] = useState(false),
     [filename, setFilename] = useState('');
   return (
-    <Modal title="留一份备份" kicker="我的数据" onClose={close}>
+    <Modal title="导出或恢复" kicker="我的数据" onClose={close}>
       <p className="dialog-intro">
-        手记保存在当前浏览器中。备份包含所有手记、待办、日程、调整记录和个人设置。文件没有加密，请放在只有自己能访问的地方。
+        备份包含所有手记、待办、日程、调整记录和个人设置。可以选择自动保存的备份，也可以选择自己导出的文件。文件没有加密。
       </p>
       <Button variant="primary" onClick={exportBook}>
         <Download size={16} />

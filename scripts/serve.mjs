@@ -2,7 +2,9 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { networkInterfaces } from 'node:os';
+import { createBackupHandler } from './local-backup.mjs';
 const mobile = process.argv.includes('--phone');
+const backup = mobile ? null : createBackupHandler();
 const addrs = Object.entries(networkInterfaces()).flatMap(([name, entries]) =>
   (entries ?? []).map((e) => ({ ...e, name })),
 );
@@ -31,11 +33,15 @@ const root = resolve('dist'),
   };
 createServer(async (req, res) => {
   try {
-    const u = new URL(req.url, 'http://localhost'),
-      file = resolve(
-        root,
-        '.' + decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname),
-      );
+    const u = new URL(req.url, 'http://localhost');
+    if (u.pathname === '/api/local-backup') {
+      if (!backup) return res.writeHead(404).end();
+      return await backup(req, res);
+    }
+    const file = resolve(
+      root,
+      '.' + decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname),
+    );
     if (!file.startsWith(root + sep)) {
       res.writeHead(404).end();
       return;

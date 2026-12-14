@@ -3,6 +3,7 @@ import { ordered } from './catalog';
 import { localizedDay, localizedPrefs } from './legacyCopy';
 import Dexie, { type Table } from 'dexie';
 import { useSyncExternalStore } from 'react';
+import { createDiskBackup, type Identity } from './diskBackup';
 import {
   initialPrefs,
   keyDate,
@@ -19,6 +20,7 @@ class LocalBook extends Dexie {
   entries!: Table<Entry, string>;
   todos!: Table<Todo, string>;
   settings!: Table<{ id: string; value: Prefs }, string>;
+  backupMeta!: Table<Identity & { key: string }, string>;
   constructor() {
     super('rhythm-fieldnotes');
     this.version(1).stores({ days: 'date', entries: 'id, date, at', settings: 'id' });
@@ -35,6 +37,7 @@ class LocalBook extends Dexie {
           }
         }
       });
+    this.version(3).stores({ backupMeta: 'key' });
   }
 }
 function chronological(day: Day): Day {
@@ -75,17 +78,51 @@ export const useBook = () => useSyncExternalStore(subscribe, () => state);
 let chain = Promise.resolve();
 const channel =
   typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('rhythm-updates') : null;
+const rows = () =>
+  Promise.all([
+    db.days.toArray(),
+    db.entries.toArray(),
+    db.settings.get('profile'),
+    db.todos.toArray(),
+  ]);
+const newIdentity = () => ({ key: 'disk', profile: crypto.randomUUID(), revision: 1 });
+const diskBackup = createDiskBackup({
+  identity: () =>
+    db.transaction('rw', db.backupMeta, async () => {
+      const existing = await db.backupMeta.get('disk');
+      if (existing) return existing;
+      const fresh = newIdentity();
+      await db.backupMeta.add(fresh);
+      return fresh;
+    }),
+  capture: () =>
+    db.transaction('r', db.tables, async () => {
+      const [[days, entries, prefs, todos], identity] = await Promise.all([
+        rows(),
+        db.backupMeta.get('disk'),
+      ]);
+      if (!identity) throw new Error('missing backup identity');
+      const hasData =
+        days.length || entries.length || todos.length || prefs || identity.revision > 1;
+      const book: Backup | null = hasData
+        ? { version: 3, days, entries, todos, prefs: prefs?.value ?? initialPrefs() }
+        : null;
+      return { identity, book };
+    }),
+  forkIfUnchanged: (old) =>
+    db.transaction('rw', db.backupMeta, async () => {
+      const current = await db.backupMeta.get('disk');
+      if (current?.profile === old.profile && current.revision === old.revision)
+        await db.backupMeta.put(newIdentity());
+    }),
+});
+export const useBackupStatus = () =>
+  useSyncExternalStore(diskBackup.subscribe, diskBackup.getStatus);
 async function read() {
   const [days, entries, pref, todos] = await db.transaction(
     'r',
     [db.days, db.entries, db.settings, db.todos],
-    () =>
-      Promise.all([
-        db.days.toArray(),
-        db.entries.toArray(),
-        db.settings.get('profile'),
-        db.todos.toArray(),
-      ]),
+    rows,
   );
   if (!state.pending)
     emit({
@@ -97,20 +134,35 @@ async function read() {
     });
 }
 channel?.addEventListener('message', () => {
+  diskBackup.change();
   void chain.then(read).catch(() => emit({ error: '未能刷新本机手记。' }));
 });
 export async function boot() {
   try {
     await read();
+    diskBackup.start();
   } catch {
     emit({ ready: true, error: '浏览器无法读取本地存储。离开前请导出备份。' });
   }
+}
+// Commit the data and its backup revision together, including across concurrent tabs.
+async function commit(op: () => Promise<unknown>) {
+  await db.transaction('rw', db.tables, async () => {
+    await op();
+    await db.backupMeta
+      .where('key')
+      .equals('disk')
+      .modify((m) => {
+        m.revision++;
+      });
+  });
+  diskBackup.change();
 }
 function write(op: () => Promise<unknown>) {
   emit({ pending: state.pending + 1 });
   chain = chain.then(async () => {
     try {
-      await op();
+      await commit(op);
       channel?.postMessage('changed');
     } catch {
       emit({ error: '本机暂时无法保存更改。离开前请导出备份。' });
@@ -194,7 +246,7 @@ export async function restore(v: Backup) {
   const imported = v.days.map(extractLegacyTasks);
   const todos = new Map(imported.flatMap((x) => x.added).map((t) => [t.id, t]));
   for (const t of v.todos ?? []) todos.set(t.id, t);
-  await db.transaction('rw', [db.days, db.entries, db.settings, db.todos], async () => {
+  await commit(async () => {
     await db.days.clear();
     await db.entries.clear();
     await db.todos.clear();

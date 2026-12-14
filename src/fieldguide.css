@@ -1880,3 +1880,14 @@ html:lang(zh-CN) .today-banner h1 {
     margin-left: 23px;
   }
 }
+.backup-location {
+  margin-top: 0.7rem;
+  font-size: 0.875rem;
+}
+.backup-location summary {
+  cursor: pointer;
+}
+.backup-location code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

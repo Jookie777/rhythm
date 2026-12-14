@@ -10,7 +10,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useApp } from '../appContext';
-import { setPrefs } from '../data/store';
+import { setPrefs, useBackupStatus } from '../data/store';
 import { thoughtsOf, pinnedThought, microSteps, type Prefs } from '../data/model';
 import { appearance } from '../data/labels';
 import { Button, SideDrawer, Eyebrow } from './ui';
@@ -156,13 +156,7 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
               <Eyebrow>
                 <LockKeyhole size={14} /> 本机设置
               </Eyebrow>
-              <h3>隐私与备份</h3>
-              <p>
-                手记只保存在当前设备的浏览器中。换设备前可以导出备份；恢复会替换目标设备的记录。
-              </p>
-              <p className="source-link">
-                iPhone 可在 Safari 打开手机版，在「手记」中粘贴备忘录。两台设备不会自动同步。
-              </p>
+              <BackupStatus />
             </div>
             <div>
               <label className="theme-select">
@@ -186,5 +180,52 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
         )}
       </div>
     </SideDrawer>
+  );
+}
+
+function BackupStatus() {
+  const { phase, savedAt, folder } = useBackupStatus();
+  if (phase === 'browser')
+    return (
+      <>
+        <h3>保存在当前浏览器</h3>
+        <p>这个版本不会自动备份到电脑。换设备或清除浏览器数据前，可以导出一份。</p>
+      </>
+    );
+  const message = {
+    empty: '写下第一条记录后，会自动备份到这台电脑。',
+    pending: '正在准备本机备份…',
+    saved: '更改会自动备份，无需手动导出。',
+    retry: '磁盘备份暂未完成。浏览器仍会保存，节律会自动重试。',
+    'too-large': '记录超过自动备份的大小限制。请先手动导出一份。',
+    invalid: '这次备份未通过校验，已有备份仍保留。请先手动导出一份。',
+  }[phase];
+  return (
+    <>
+      <h3>自动备份到本机</h3>
+      <p role="status">{message}</p>
+      {savedAt && (
+        <p>
+          上次成功：
+          <time dateTime={savedAt}>
+            {new Date(savedAt).toLocaleString('zh-CN', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              hourCycle: 'h23',
+            })}
+          </time>
+        </p>
+      )}
+      <details className="backup-location">
+        <summary>备份位置与恢复方法</summary>
+        <p>在访达按 ⇧⌘G，粘贴这个路径：</p>
+        <code>{savedAt && folder ? folder : '~/Library/Application Support/Rhythm/Backups/'}</code>
+        {!savedAt && <p>如果换过浏览器或清除了数据，可以在这里找到原来的备份文件夹。</p>}
+        <p>在「导出或恢复」选择 latest.json，或从 history 文件夹选一个旧版本。备份不上传云端。</p>
+      </details>
+    </>
   );
 }
