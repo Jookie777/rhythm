@@ -7,7 +7,8 @@ type Source = {
   forkIfUnchanged: (identity: Identity) => Promise<void>;
 };
 type Phase = 'browser' | 'pending' | 'empty' | 'saved' | 'retry' | 'too-large' | 'invalid';
-type Status = { phase: Phase; folder: string; savedAt: string | null };
+type GithubStatus = { savedAt: string | null; failed: boolean };
+type Status = { phase: Phase; folder: string; savedAt: string | null; github?: GithubStatus };
 const origin = 'http://127.0.0.1:5173',
   path = '/api/local-backup',
   protocol = 'rhythm-disk-v1';
@@ -65,7 +66,13 @@ export function createDiskBackup(source: Source) {
       (reply.revision ? !Number.isFinite(Date.parse(reply.savedAt)) : reply.savedAt !== null)
     )
       throw 503;
-    return reply as { folder: string; revision: number; savedAt: string | null; token?: string };
+    return reply as {
+      folder: string;
+      revision: number;
+      savedAt: string | null;
+      token?: string;
+      github?: GithubStatus;
+    };
   }
   async function send() {
     if (busy || !dirty) return;
@@ -77,7 +84,7 @@ export function createDiskBackup(source: Source) {
       // A static site or development server must never receive journal contents.
       let remote = await request(id);
       if (!remote.token || !/^[a-f0-9]{48}$/.test(remote.token)) throw 503;
-      update({ folder: remote.folder, savedAt: remote.savedAt });
+      update({ folder: remote.folder, savedAt: remote.savedAt, github: remote.github });
       if (remote.revision !== id.revision) {
         const current = await source.capture();
         if (current.identity.profile !== id.profile) {
@@ -132,6 +139,7 @@ export function createDiskBackup(source: Source) {
   return {
     change,
     start,
+    refresh: wake,
     getStatus: () => status,
     subscribe(f: () => void) {
       observers.add(f);

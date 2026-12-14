@@ -3,8 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { createBackupHandler } from './local-backup.mjs';
+import { githubBackupStatus } from './github-backup.mjs';
 const mobile = process.argv.includes('--phone');
-const backup = mobile ? null : createBackupHandler();
+const backup = mobile ? null : createBackupHandler(undefined, undefined, githubBackupStatus);
 const addrs = Object.entries(networkInterfaces()).flatMap(([name, entries]) =>
   (entries ?? []).map((e) => ({ ...e, name })),
 );

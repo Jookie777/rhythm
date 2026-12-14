@@ -118,6 +118,7 @@ const diskBackup = createDiskBackup({
 });
 export const useBackupStatus = () =>
   useSyncExternalStore(diskBackup.subscribe, diskBackup.getStatus);
+export const refreshBackupStatus = diskBackup.refresh;
 async function read() {
   const [days, entries, pref, todos] = await db.transaction(
     'r',

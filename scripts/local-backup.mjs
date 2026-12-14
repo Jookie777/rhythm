@@ -96,7 +96,7 @@ async function atomicSave(folder, latest, doc, meta) {
     await rm(temp, { force: true });
   }
 }
-export function createBackupHandler(root = backupRoot, now = () => new Date()) {
+export function createBackupHandler(root = backupRoot, now = () => new Date(), offsiteStatus) {
   const token = randomBytes(24).toString('hex');
   const previous = metadataReader();
   let queue = Promise.resolve();
@@ -126,7 +126,14 @@ export function createBackupHandler(root = backupRoot, now = () => new Date()) {
         latest = join(dir, 'latest.json');
       if (req.method === 'GET') {
         const meta = await previous(latest);
-        return answer(200, { protocol, token, folder: dir, ...meta });
+        const github = offsiteStatus && (await offsiteStatus(profile).catch(() => null));
+        return answer(200, {
+          protocol,
+          token,
+          folder: dir,
+          ...meta,
+          ...(github ? { github } : {}),
+        });
       }
       if (req.method !== 'POST') throw new InvalidRequest(405);
       if (req.headers.origin !== origin || req.headers['x-rhythm-token'] !== token)

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   ChevronRight,
@@ -10,7 +10,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useApp } from '../appContext';
-import { setPrefs, useBackupStatus } from '../data/store';
+import { refreshBackupStatus, setPrefs, useBackupStatus } from '../data/store';
 import { thoughtsOf, pinnedThought, microSteps, type Prefs } from '../data/model';
 import { appearance } from '../data/labels';
 import { Button, SideDrawer, Eyebrow } from './ui';
@@ -184,7 +184,8 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
 }
 
 function BackupStatus() {
-  const { phase, savedAt, folder } = useBackupStatus();
+  const { phase, savedAt, folder, github } = useBackupStatus();
+  useEffect(refreshBackupStatus, []);
   if (phase === 'browser')
     return (
       <>
@@ -206,7 +207,7 @@ function BackupStatus() {
       <p role="status">{message}</p>
       {savedAt && (
         <p>
-          上次成功：
+          本机备份：
           <time dateTime={savedAt}>
             {new Date(savedAt).toLocaleString('zh-CN', {
               year: 'numeric',
@@ -217,6 +218,25 @@ function BackupStatus() {
               hourCycle: 'h23',
             })}
           </time>
+        </p>
+      )}
+      {github && (
+        <p>
+          GitHub 加密备份：
+          {github.savedAt ? (
+            <time dateTime={github.savedAt}>
+              {new Date(github.savedAt).toLocaleString('zh-CN', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23',
+              })}
+            </time>
+          ) : (
+            '尚未上传'
+          )}
+          {github.failed ? '（上次检查失败，将自动重试）' : ''}
         </p>
       )}
       <details className="backup-location">

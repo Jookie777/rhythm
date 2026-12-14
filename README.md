@@ -45,6 +45,21 @@
 
 iPhone、开发版（5174）和纯静态网站只保存在各自的浏览器，不会写入 Mac 或跨设备同步；这些版本在清除数据或换设备前仍可手动导出。
 
+### 可选：自动备份到个人 GitHub
+
+登录 Mac 后，独立的定时任务每 15 分钟检查桌面的完整备份。只有内容变化或远端文件缺失时，才压缩、用 age 公钥加密并更新个人私有仓库中的文件。节律页面不用一直开着；电脑休眠或离线时不能上传，下一次成功检查会补上最新版本。GitHub 的提交历史保留已上传的版本；两次检查之间的编辑仍使用桌面的本机历史。「设备与备份」分别显示本机和 GitHub 上次成功的时间。
+
+新安装时，用 `brew install gh age` 安装工具，在 `gh` 登录自己的 **github.com** 账号。先在该账号下新建名为 `rhythm-backups` 的**私有**仓库，勾选创建 README。然后在节律源码目录执行（把用户名换成自己的）：
+
+```sh
+node scripts/github-backup.mjs init 用户名/rhythm-backups
+python3 scripts/install-github-backup.py
+```
+
+**把 `~/Library/Application Support/Rhythm/Offsite/恢复密钥.txt` 保存到换电脑后仍能访问的个人密码管理器或离线介质。** 不要放进 GitHub。自动上传只用公钥；如果密钥的唯一副本随 Mac 损坏，密文无法恢复。新电脑重新初始化会生成新的密钥，应同时保留旧密钥来打开旧版本。
+
+`node scripts/github-backup.mjs status` 查看最近检查；`node scripts/github-backup.mjs verify` 从 GitHub 下载密文，用本机密钥验证能还原出与上次上传相同的文件。用 `python3 scripts/install-github-backup.py --remove` 停止定时备份，已有文件和密钥保留。恢复见[换电脑后的操作步骤](docs/GitHub备份恢复.md)。
+
 ## 源码
 
 - `src/data/catalog.ts`：活动库、分类、固定时长、排队、冲突与跨夜计算。
