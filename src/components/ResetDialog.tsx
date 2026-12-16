@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
   Feather,
   Leaf,
@@ -20,6 +21,7 @@ import { setDay } from '../data/store';
 import { Modal, Button } from './ui';
 const icons: Record<string, typeof Wind> = {
   scattered: Wind,
+  'reading-drift': BookOpen,
   bed: Sunrise,
   social: Moon,
   scroll: Smartphone,

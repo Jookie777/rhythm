@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { createDiskBackup, type Identity } from './diskBackup';
 import {
   initialPrefs,
+  withCurrentProtocols,
   keyDate,
   newDay,
   backupSchema,
@@ -82,7 +83,7 @@ const rows = () =>
   Promise.all([
     db.days.toArray(),
     db.entries.toArray(),
-    db.settings.get('profile'),
+    db.settings.get('profile').then((row) => row && withCurrentProtocols(row.value)),
     db.todos.toArray(),
   ]);
 const newIdentity = () => ({ key: 'disk', profile: crypto.randomUUID(), revision: 1 });
@@ -105,7 +106,7 @@ const diskBackup = createDiskBackup({
       const hasData =
         days.length || entries.length || todos.length || prefs || identity.revision > 1;
       const book: Backup | null = hasData
-        ? { version: 3, days, entries, todos, prefs: prefs?.value ?? initialPrefs() }
+        ? { version: 3, days, entries, todos, prefs: prefs ?? initialPrefs() }
         : null;
       return { identity, book };
     }),
@@ -131,7 +132,7 @@ async function read() {
       days: Object.fromEntries(days.map((d) => [d.date, chronological(localizedDay(d))])),
       entries: Object.fromEntries(entries.map((e) => [e.id, e])),
       todos: Object.fromEntries(todos.map((t) => [t.id, t])),
-      prefs: pref ? localizedPrefs(pref.value) : initialPrefs(),
+      prefs: pref ? localizedPrefs(pref) : initialPrefs(),
     });
 }
 channel?.addEventListener('message', () => {

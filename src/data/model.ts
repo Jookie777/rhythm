@@ -101,6 +101,7 @@ const prefsSchema = z.object({
   principles: z.array(z.string()),
   routines: z.array(routineSchema),
   protocols: z.array(z.object({ id, title: z.string(), steps: z.array(z.string()).min(1) })),
+  protocolEdition: z.number().int().positive().optional(),
   templates: z.array(
     z.object({ id, title: z.string(), mode: z.enum(modes), blocks: z.array(blockSchema) }),
   ),
@@ -239,6 +240,30 @@ export function newDay(date: string): Day {
     mode = weekend ? 'Slow' : 'Normal';
   return { date, mode, intention: '', blocks: [], anchors: [], resets: [], archived: [] };
 }
+const protocolEdition = 1;
+const readingProtocol = () => ({
+  id: 'reading-drift',
+  title: '读着读着就走神',
+  steps: [
+    '回到最后读懂的那一行。用自己的话说说：到这里，发生了什么？',
+    '给自己留一个小问题，比如「这个值从哪来？」或「第一次报错前发生了什么？」',
+    '只追这一条线索：读下一段、跟一次函数调用，或看报错前的一条日志。',
+    '接上了，就顺着读下去。还是读不进，留一句「回来先看……」，起身歇一会儿。',
+  ],
+});
+
+// A saved edition distinguishes an older manual from one where the user removed this method.
+export function withCurrentProtocols(prefs: Prefs): Prefs {
+  if ((prefs.protocolEdition ?? 0) >= protocolEdition) return prefs;
+  const protocols = [...prefs.protocols];
+  const reading = readingProtocol();
+  if (!protocols.some((p) => p.id === reading.id || p.title === reading.title)) {
+    const neighbor = protocols.findIndex((p) => p.id === 'scattered');
+    protocols.splice(neighbor < 0 ? protocols.length : neighbor + 1, 0, reading);
+  }
+  return { ...prefs, protocolEdition, protocols };
+}
+
 export const initialPrefs = (): Prefs => ({
   north: '生活有安排，也有余地；心里有方向，脚步可以慢。',
   principles: [
@@ -266,6 +291,7 @@ export const initialPrefs = (): Prefs => ({
       steps: ['把手机放在离床远一点的地方充电。', '写几句手记。', '把灯调暗。'],
     },
   ],
+  protocolEdition,
   protocols: [
     {
       id: 'scattered',
@@ -276,6 +302,7 @@ export const initialPrefs = (): Prefs => ({
         '选一件此刻想专心做的事。',
       ],
     },
+    readingProtocol(),
     {
       id: 'bed',
       title: '一直起不了床',
