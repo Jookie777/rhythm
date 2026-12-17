@@ -1,20 +1,17 @@
 import { TodoDialog, BlockTodosDialog } from './TodoDialogs';
+import { Observations } from './Observations';
+import { QuickNote } from './QuickNote';
 import { Composer } from './Composer';
 import { ThoughtDialog, EventDialog, ImportNote } from './BookDialogs';
 import { useState } from 'react';
-import { ArrowRight, CalendarDays, Download, Trash2, Upload } from 'lucide-react';
+import { HistoryDialog } from './HistoryDialog';
+import { Download, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../appContext';
-import { type Backup, dateLabel, microSteps, uid } from '../data/model';
+import { type Backup, microSteps, uid } from '../data/model';
 import { checkBackup, exportBook, restore, setPrefs } from '../data/store';
 import { Button, Field, Modal } from './ui';
-import {
-  CheckDialog,
-  ModeDialog,
-  IntentionDialog,
-  BlockDialog,
-  ReplanDialog,
-  TemplatesDialog,
-} from './PlanningDialogs';
+import { CheckDialog, IntentionDialog, BlockDialog, TemplatesDialog } from './PlanningDialogs';
+import { ReplanDialog } from './ReplanDialog';
 import { ResetDialog } from './ResetDialog';
 export function Dialogs() {
   switch (useApp().modal?.type) {
@@ -32,8 +29,10 @@ export function Dialogs() {
       return <ImportNote />;
     case 'check':
       return <CheckDialog />;
-    case 'mode':
-      return <ModeDialog />;
+    case 'observations':
+      return <Observations />;
+    case 'quickNote':
+      return <QuickNote />;
     case 'intention':
       return <IntentionDialog />;
     case 'block':
@@ -162,54 +161,6 @@ function RoutineEditor() {
           </Button>
         </div>
       </form>
-    </Modal>
-  );
-}
-function HistoryDialog() {
-  const { days, date, today, selectDate, entries, todos, close } = useApp(),
-    [v, set] = useState(date);
-  const keys = Array.from(
-    new Set([
-      ...Object.keys(days),
-      ...Object.values(entries).map((e) => e.date),
-      ...Object.values(todos).flatMap((t) => (t.date ? [t.date] : [])),
-      today,
-    ]),
-  )
-    .sort()
-    .reverse();
-  function go(k: string) {
-    selectDate(k);
-    close();
-  }
-  return (
-    <Modal title="选择日期" kicker="日历" onClose={close}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (v) go(v);
-        }}
-      >
-        <Field label="选择日期">
-          <input required type="date" value={v} onChange={(e) => set(e.target.value)} />
-        </Field>
-        <Button type="submit" variant="primary">
-          查看当天 <ArrowRight size={14} />
-        </Button>
-      </form>
-      <div className="separate-form">
-        <div className="eyebrow">最近的日子</div>
-        <div className="record-list">
-          {keys.slice(0, 14).map((k) => (
-            <button key={k} onClick={() => go(k)}>
-              <CalendarDays size={15} />
-              {dateLabel(k)}
-              {k === today ? ' · 今天' : ''}
-              <ArrowRight size={14} />
-            </button>
-          ))}
-        </div>
-      </div>
     </Modal>
   );
 }

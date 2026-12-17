@@ -4,6 +4,8 @@ import App from './App';
 import { boot } from './data/store';
 import './styles.css';
 import './fieldguide.css';
+import './workspace.css';
+import './notebook.css';
 installChineseValidation();
 void boot();
 createRoot(document.getElementById('root')!).render(<App />);

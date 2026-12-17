@@ -4,7 +4,8 @@ export type Page = 'Today' | 'Journal' | 'Insights';
 export type ModalState = {
   type:
     | 'check'
-    | 'mode'
+    | 'quickNote'
+    | 'observations'
     | 'intention'
     | 'block'
     | 'replan'
@@ -25,6 +26,7 @@ export type ModalState = {
   copy?: boolean;
   text?: string;
   entryId?: string;
+  protocolId?: string;
 } | null;
 export type AppCtx = {
   page: Page;
@@ -42,9 +44,11 @@ export type AppCtx = {
   open: (m: NonNullable<ModalState>) => void;
   close: () => void;
   openManual: () => void;
+  startReset: (protocol: Prefs['protocols'][number]) => void;
   notify: (s: string) => void;
-  write: (source?: string, resetId?: string) => void;
+  write: (source?: string, resetId?: string, dayKey?: string) => void;
   activeEntry: string | null;
+  draft: Entry | null;
   selectEntry: (id: string | null) => void;
   pending: number;
   error: string;

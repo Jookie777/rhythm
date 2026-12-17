@@ -3,15 +3,10 @@
 .date-navigate,
 .date-open,
 .inline-actions,
-.starter-picks,
-.starter-combos,
-.today-tools,
 .journal-actions,
-.catalog-tabs,
 .queue-head,
 .manual-tabs,
 .book-filters,
-.micro-shelf,
 .carry-night,
 .old-intention {
   display: flex;
@@ -68,11 +63,6 @@
 .inline-actions {
   gap: 6px;
 }
-.today-tools {
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
 .fresh-plan {
   position: relative;
   margin: 17px 0 1px;
@@ -86,39 +76,10 @@
   margin: 0 0 6px;
 }
 .fresh-plan > p,
-.reading-empty,
 .week-reflection > p {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.7;
-}
-.starter-picks {
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 17px 0;
-}
-.starter-picks button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--card);
-  font-size: 12px;
-  color: var(--forest);
-}
-.starter-combos {
-  flex-wrap: wrap;
-  gap: 18px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.paper-index {
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  color: var(--warm);
-  border-bottom: 1px solid #bdad90;
 }
 .carry-night,
 .old-intention {
@@ -162,14 +123,9 @@
   background: var(--tint);
   color: var(--tone);
 }
-.catalog-tabs,
 .book-filters {
   flex-wrap: wrap;
   gap: 5px;
-}
-.catalog-tabs .chip {
-  font-size: 11px;
-  min-height: 30px;
 }
 .activity-catalog {
   display: grid;
@@ -188,8 +144,7 @@
   border-radius: 8px;
   background: var(--card);
 }
-.activity-choice:hover,
-.starter-picks button:hover {
+.activity-choice:hover {
   border-color: #acb8a2;
   background: var(--wash);
 }
@@ -205,15 +160,11 @@
   flex-direction: column;
   gap: 2px;
 }
-.activity-choice b,
-.pick-list b {
+.activity-choice b {
   font-weight: 580;
   font-size: 12px;
 }
-.activity-choice small,
-.pick-time,
-.pick-list label,
-.pick-list li > small {
+.activity-choice small {
   font-size: 10.5px;
   color: var(--muted);
 }
@@ -226,53 +177,17 @@
   color: var(--muted);
   font-size: 11px;
 }
-.queue-head input,
-.pick-list input {
+.queue-head input {
   padding: 4px;
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: 5px;
   font-size: 12px;
 }
-.queue-empty {
-  padding: 20px 5px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--muted);
-}
-.queue-empty .text-link {
-  margin: 0 4px;
-}
-.pick-list,
 .event-steps {
   margin: 7px 0;
   padding: 0;
   list-style: none;
-}
-.pick-list li {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 7px 1px;
-  border-bottom: 1px solid var(--line);
-}
-.pick-time {
-  font-variant-numeric: tabular-nums;
-}
-.pick-list b {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-.pick-list input {
-  width: 51px;
-  text-align: right;
-}
-.pick-list .icon-button {
-  width: 24px;
-  height: 28px;
-}
-.pick-list li > small {
-  max-width: 63px;
 }
 .manual-tabs {
   border-bottom: 1px solid var(--line);
@@ -299,14 +214,12 @@
 .book-filters {
   margin: 16px 0;
 }
-.thought-grid,
-.protocol-grid {
+.thought-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
-.thought-card,
-.protocol-card {
+.thought-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -318,8 +231,7 @@
   padding: 18px 21px;
   min-width: 0;
 }
-.thought-card:hover,
-.protocol-card:hover {
+.thought-card:hover {
   border-color: #afbaa6;
   background: var(--wash);
 }
@@ -327,9 +239,7 @@
   font: 20px/1.55 var(--serif);
   overflow-wrap: anywhere;
 }
-.thought-card small,
-.protocol-card small,
-.protocol-card span {
+.thought-card small {
   font-size: 11px;
   color: var(--muted);
   display: flex;
@@ -339,31 +249,12 @@
 .thought-card small {
   margin-top: auto;
 }
-.protocol-grid {
-  margin-top: 18px;
-}
-.protocol-card {
-  gap: 7px;
-}
-.protocol-card h3 {
-  font-size: 23px;
-}
-.protocol-card p {
-  font-size: 13px;
-  color: var(--muted);
-}
-.protocol-card span {
-  margin-top: auto;
-  padding-top: 8px;
-}
-.micro-shelf,
 .micro-select {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
   margin: 12px 0;
 }
-.micro-shelf span,
 .micro-select button {
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -486,7 +377,6 @@
 .book-section h2 {
   font-size: 31px;
 }
-.reading-empty,
 .week-reflection {
   margin-top: 16px;
   padding: 16px 18px;
@@ -498,14 +388,6 @@
   overflow-wrap: anywhere;
   margin-bottom: 12px;
 }
-.week-journals {
-  border-top: 1px solid var(--line);
-  padding: 14px 0;
-}
-.week-journals summary {
-  color: var(--forest);
-  cursor: pointer;
-}
 .record-list.events button > .kind-icon {
   flex: none;
   align-items: center;
@@ -516,9 +398,6 @@
 }
 .journal-actions {
   flex-wrap: wrap;
-}
-.page-heading .journal-actions .btn {
-  margin-top: 0;
 }
 @media (max-width: 760px) {
   .nav-utilities {
@@ -535,8 +414,7 @@
     margin-bottom: 10px;
     padding-bottom: 7px;
   }
-  .thought-grid,
-  .protocol-grid {
+  .thought-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .week-board {
@@ -547,9 +425,6 @@
   }
   .week-date {
     padding: 8px;
-  }
-  .page-journal .page-heading {
-    align-items: flex-start;
   }
   .journal-actions {
     justify-content: flex-end;
@@ -581,19 +456,11 @@
   .fresh-plan h3 {
     font-size: 22px;
   }
-  .starter-picks {
-    gap: 5px;
-  }
-  .starter-picks button {
-    font-size: 11px;
-    padding: 7px 9px;
-  }
   .inline-actions .btn {
     padding: 5px 8px;
     font-size: 11px;
   }
-  .thought-grid,
-  .protocol-grid {
+  .thought-grid {
     grid-template-columns: 1fr;
   }
   .manual-tabs {
@@ -609,19 +476,8 @@
     padding: 7px;
     gap: 5px;
   }
-  .catalog-tabs .chip {
-    padding: 5px 8px;
-  }
-  .pick-list li {
-    gap: 3px;
-    flex-wrap: wrap;
-  }
-  .pick-list input,
   .queue-head input {
     font-size: 16px;
-  }
-  .pick-list input {
-    width: 47px;
   }
   .week-board {
     display: block;
@@ -662,9 +518,6 @@
   .week-planner h2 {
     font-size: 25px;
   }
-  .page-journal .page-heading {
-    display: block;
-  }
   .journal-actions {
     justify-content: flex-start;
     margin-top: 12px;
@@ -674,20 +527,6 @@
   }
   .event-steps li {
     flex-wrap: wrap;
-  }
-}
-.start-shortcuts {
-  display: flex;
-  gap: 11px;
-  justify-content: flex-end;
-  margin-top: 5px;
-}
-.start-shortcuts .text-link {
-  font-size: 10.5px;
-}
-@media (max-width: 610px) {
-  .weekly-shortcuts {
-    justify-content: flex-start;
   }
 }
 .week-previous {
@@ -733,8 +572,7 @@
     0 0 0 1px var(--line);
   border-radius: 8px;
 }
-.block-grip,
-.block-remove {
+.block-grip {
   display: grid;
   place-items: center;
   align-self: center;
@@ -756,8 +594,7 @@
   cursor: default;
 }
 .block-grip:not(:disabled):hover,
-.block-grip:focus-visible,
-.block-remove:focus-visible {
+.block-grip:focus-visible {
   background: var(--wash);
   color: var(--forest);
 }
@@ -765,10 +602,6 @@
 .block-grip:active:not(:disabled) {
   cursor: grabbing;
   color: var(--forest);
-}
-.block-remove:hover {
-  color: var(--warm);
-  background: var(--peach);
 }
 .block-removal {
   display: flex;
@@ -1317,13 +1150,11 @@
   padding: 18px 20px max(24px, env(safe-area-inset-bottom));
   overflow-wrap: anywhere;
 }
-.manual-content .thought-grid,
-.manual-content .protocol-grid {
+.manual-content .thought-grid {
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
-.manual-content .thought-card,
-.manual-content .protocol-card {
+.manual-content .thought-card {
   padding: 14px 16px;
   gap: 6px;
 }
@@ -1545,7 +1376,7 @@ html:lang(zh-CN) .today-banner h1 {
 }
 @media (min-width: 1001px) {
   .main.page-today,
-  body:has(.page-today) :is(.nav-inner, .footer) {
+  body:has(.page-today) .nav-inner {
     width: min(1620px, calc(100% - 104px));
   }
 }

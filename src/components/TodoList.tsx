@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookMarked,
   CalendarDays,
+  CalendarArrowDown,
   Check,
   ChevronDown,
   CornerDownLeft,
@@ -14,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../appContext';
-import { dateLabel, uid, type Todo } from '../data/model';
+import { dateLabel, offset, uid, type Todo } from '../data/model';
 import { timeRange } from '../data/catalog';
 import { todoListName } from '../data/labels';
 import { inBlock, inLife, onDay } from '../data/todos';
@@ -56,7 +57,7 @@ export function TodoCapture({
         aria-label={label}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder={blockId ? label : scope === 'day' ? '记一件小事…' : '记下以后想做的事…'}
+        placeholder={blockId ? label : scope === 'day' ? '添加待办' : '以后想做的事'}
       />
       <button
         type="submit"
@@ -105,13 +106,19 @@ const previewSize = 3;
 export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
   const { date, today, todos, days, open, notify } = useApp();
   const [removed, setRemoved] = useState<Todo | null>(null),
-    [expanded, setExpanded] = useState(false);
+    [expanded, setExpanded] = useState(false),
+    [showHistory, setShowHistory] = useState(false);
   const moreId = useId();
   const items = scope === 'life' ? inLife(todos) : onDay(todos, date),
     active = items.filter((t) => !t.completedAt).reverse(),
     done = items
       .filter((t) => t.completedAt)
       .sort((a, b) => Date.parse(b.completedAt!) - Date.parse(a.completedAt!));
+  const shown = scope === 'day' || showHistory ? done : done.slice(0, previewSize);
+  const yesterday =
+    date === today && scope === 'day'
+      ? onDay(todos, offset(date, -1)).filter((t) => !t.completedAt)
+      : [];
   const when = (key: string) => (key === today ? '今天' : dateLabel(key));
   const row = (t: Todo) => {
     const linked =
@@ -166,6 +173,18 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
           label={'待办「' + t.title + '」的更多操作'}
           items={[
             { label: '编辑与安排', icon: Pencil, run: () => open({ type: 'todo', id: t.id }) },
+            ...(!t.completedAt && t.date && scope === 'day'
+              ? [
+                  {
+                    label: date === today ? '移到明天' : '移到后一天',
+                    icon: CalendarArrowDown,
+                    run: () => {
+                      putTodo({ ...t, date: offset(date, 1), blockId: null });
+                      notify(date === today ? '已移到明天' : '已移到后一天');
+                    },
+                  },
+                ]
+              : []),
             ...(t.scope === 'day'
               ? [
                   {
@@ -254,10 +273,37 @@ export function TodoPanel({ scope }: { scope: Todo['scope'] }) {
           </div>
         </>
       )}
+      {yesterday.length > 0 && (
+        <details className="bring-todos">
+          <summary>从昨天挑选</summary>
+          {yesterday.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => {
+                putTodo({ ...t, date, blockId: null });
+                notify('已移到今天');
+              }}
+            >
+              <span>{t.title}</span>
+              <Plus size={14} />
+            </button>
+          ))}
+        </details>
+      )}
       {done.length > 0 && (
         <div className="todo-done" role="group" aria-label="已完成">
           <h3>已完成</h3>
-          {done.map(row)}
+          {shown.map(row)}
+          {scope === 'life' && done.length > previewSize && (
+            <button
+              className="text-link life-history"
+              aria-expanded={showHistory}
+              onClick={() => setShowHistory(!showHistory)}
+            >
+              {showHistory ? '收起早些的记录' : '更早的 ' + (done.length - previewSize) + ' 项'}
+              <ChevronDown size={13} />
+            </button>
+          )}
         </div>
       )}
     </section>

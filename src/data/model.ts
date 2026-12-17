@@ -207,40 +207,6 @@ export const nowTime = (d = new Date()) =>
 export function block(title: string, kind: Kind, detail = '', start = '', end = ''): Block {
   return { id: uid(), title, kind, detail, start, end, tasks: [] };
 }
-export const modeInfo: Record<Mode, string> = {
-  Normal: '按熟悉的节奏安排工作和生活。',
-  Slow: '给爱好、休息和相聚多留些时间。',
-  Recovery: '照顾基本需要，把休息放在前面。',
-};
-export function suggested(mode: Mode, weekend = false): Block[] {
-  if (mode === 'Recovery')
-    return [
-      block('喝点水，吃点东西', 'Nourishment', '先照顾好身体。', '10:00', '10:30'),
-      block('出去透透气', 'Movement', '如果身体舒服，就出去走一小段。', '13:00', '13:30'),
-      block('留一段时间休息', 'Rest', '这段时间，不必安排什么。', '15:00', '16:00'),
-      block('早点放松下来', 'Rest', '把灯调暗，让自己慢慢安静下来。', '20:30', '21:00'),
-    ];
-  return [
-    block(
-      '晨间舒展',
-      'Movement',
-      '做做瑜伽，伸个懒腰，晒晒太阳。',
-      weekend ? '08:00' : '07:00',
-      weekend ? '08:45' : '07:45',
-    ),
-    mode === 'Slow'
-      ? block('咖啡与闲书', 'Rest', '待在咖啡馆，不紧不慢地读一会儿。', '10:00', '11:00')
-      : block('专心工作', 'Focus', '关掉通知，一次只做一件事。', '09:00', '11:30'),
-    block('吃午饭，散散步', 'Nourishment', '离开屏幕，让眼睛也歇一会儿。', '12:30', '13:30'),
-    mode === 'Slow'
-      ? block('练一会儿音乐', 'Music', '先热热身，再弹一首自己喜欢的曲子。', '15:00', '16:30')
-      : block('自己的小项目', 'Focus', '挑个感兴趣的点子，动手做一做。', '14:00', '16:00'),
-    mode === 'Slow'
-      ? block('和朋友吃晚饭', 'Connection', '好好吃顿饭，聊聊彼此的近况。', '18:30', '20:00')
-      : block('音乐与运动', 'Music', '下班后，把时间留给喜欢的事。', '17:30', '18:30'),
-    block('睡前放松', 'Rest', '放下手机，让一天慢慢收尾。', '21:00', '21:45'),
-  ];
-}
 export function newDay(date: string): Day {
   const weekend = [0, 6].includes(asDate(date).getDay()),
     mode = weekend ? 'Slow' : 'Normal';

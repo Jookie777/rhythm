@@ -21,6 +21,8 @@ const rows: Array<[string, string, Group, number, string?]> = [
   ['travel', '安排旅行', 'errands', 60],
   ['yoga', '晨间瑜伽', 'sport', 30, '07:00'],
   ['gym', '健身', 'sport', 90],
+  ['walk', '出门散步', 'sport', 20],
+  ['meal', '吃点东西', 'rest', 30],
   ['basketball', '打篮球', 'sport', 90],
   ['climb', '攀岩', 'sport', 120],
   ['ball', '其他球类', 'sport', 60],
@@ -201,6 +203,8 @@ export type DraftPick = Picked & {
   anchor?: string;
   custom?: boolean;
   remember?: boolean;
+  original?: Block;
+  partial?: 'start' | 'end';
 };
 export type StartPolicy = 'auto' | 'now' | 'at';
 export function scheduleStart(
@@ -238,11 +242,11 @@ export function planDraft(
     id: x.key,
     title: x.preset.name,
     group: x.preset.group,
-    kind: groupInfo[x.preset.group].kind,
-    ...(!x.custom || x.remember ? { preset: x.preset.id } : {}),
+    kind: x.original?.kind ?? groupInfo[x.preset.group].kind,
+    preset: x.remember || (!x.custom && !x.original) ? x.preset.id : x.original?.preset,
     start: '',
-    end: '',
-    detail: '',
+    end: x.partial === 'end' ? (x.original?.end ?? '') : '',
+    detail: x.original?.detail ?? '',
     tasks: [],
   });
   for (const x of picks) {
@@ -252,8 +256,13 @@ export function planDraft(
     if (!x.anchor || !validTime(x.anchor))
       return invalid('请为「' + x.preset.name + '」选择开始时间。');
     const lo = toMinutes(x.anchor),
-      hi = lo + x.duration,
-      b = { ...shell(x), start: x.anchor, end: toTime(hi), overnight: hi >= 1440 };
+      hi = lo + (x.partial === 'start' ? 1 : x.duration),
+      b = {
+        ...shell(x),
+        start: x.anchor,
+        end: x.partial === 'start' ? '' : toTime(hi),
+        overnight: x.partial !== 'start' && hi >= 1440,
+      };
     if (
       reserved.some(
         (r) =>
@@ -274,7 +283,7 @@ export function planDraft(
     if (x.timing === 'fixed') {
       const b = fixed.get(x.key)!;
       blocks.push(b);
-      cursor = Math.max(cursor, toMinutes(b.start) + x.duration);
+      cursor = Math.max(cursor, toMinutes(b.start) + Math.max(1, lengthOf(b)));
       continue;
     }
     if (cursor >= 1440)

@@ -1,12 +1,18 @@
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { useApp } from '../appContext';
-import { dateLabel, offset, weekStart } from '../data/model';
+import { dateLabel, formatDate, offset, weekStart } from '../data/model';
 export function DateStrip() {
   const { date, today, page, selectDate, open } = useApp();
   const weekly = page === 'Insights',
     start = weekStart(date),
     end = offset(start, 6),
     unit = weekly ? 7 : 1;
+  const concise = (k: string) =>
+    formatDate(k, {
+      month: 'short',
+      day: 'numeric',
+      ...(k.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' as const }),
+    });
   return (
     <div className="date-strip">
       <div className="date-navigate">
@@ -19,7 +25,7 @@ export function DateStrip() {
         </button>
         <button className="date-open" onClick={() => open({ type: 'date' })}>
           <CalendarDays size={15} />
-          <span>{weekly ? dateLabel(start) + ' — ' + dateLabel(end) : dateLabel(date)}</span>
+          <span>{weekly ? concise(start) + ' — ' + concise(end) : dateLabel(date)}</span>
           <ChevronDown size={12} />
         </button>
         <button
@@ -30,9 +36,11 @@ export function DateStrip() {
           <ChevronRight size={16} />
         </button>
       </div>
-      <button className="date-today" onClick={() => selectDate(today)}>
-        {date === today ? '今天' : '回到今天'}
-      </button>
+      {date !== today && (
+        <button className="date-today" onClick={() => selectDate(today)}>
+          回到今天
+        </button>
+      )}
     </div>
   );
 }

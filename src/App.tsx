@@ -7,14 +7,14 @@ import {
   ChartNoAxesColumnIncreasing,
   PanelRightOpen,
   RotateCcw,
-  LockKeyhole,
   Check,
   Download,
 } from 'lucide-react';
 import { Context, type Page, type ModalState } from './appContext';
 import { Mark } from './components/ui';
-import { useBook, exportBook, setEntry } from './data/store';
-import { keyDate, newDay, uid } from './data/model';
+import { useBook, exportBook, updateDay } from './data/store';
+import { blankEntry } from './data/journal';
+import { keyDate, newDay, thoughtsOf, uid, type Prefs, type Entry } from './data/model';
 import { Today } from './pages/Today';
 import { Journal } from './pages/Journal';
 import { Insights } from './pages/Insights';
@@ -33,15 +33,25 @@ export default function App() {
     [modal, setModal] = useState<ModalState>(null),
     [now, setNow] = useState(new Date()),
     [date, setDate] = useState(keyDate()),
-    [activeEntry, selectEntry] = useState<string | null>(null),
+    [activeEntry, setActiveEntry] = useState<string | null>(null),
+    [draft, setDraft] = useState<Entry | null>(null),
     [msg, setMsg] = useState('');
   const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const today = keyDate(now),
     previousToday = useRef(today);
   useEffect(() => {
-    if (date === previousToday.current && today !== previousToday.current) setDate(today);
+    if (today === previousToday.current) return;
+    // Keep the date of a form or an evening writing session stable at midnight.
+    if (
+      date === previousToday.current &&
+      page === 'Today' &&
+      !modal &&
+      !manualOpen &&
+      !document.activeElement?.matches('input,textarea,select')
+    )
+      setDate(today);
     previousToday.current = today;
-  }, [today, date]);
+  }, [today, date, page, modal, manualOpen]);
   const day = useMemo(() => book.days[date] ?? newDay(date), [date, book.days]);
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 15000);
@@ -59,6 +69,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     document.title = pageName[page] + ' · 节律';
+    if (page !== 'Journal') setDraft(null);
   }, [page]);
   useEffect(() => {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -84,25 +95,43 @@ export default function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setMsg(''), 2600);
   };
-  const write = (source = 'Free writing', resetId?: string) => {
-    const id = uid(),
-      at = new Date().toISOString();
-    setEntry({ id, date, at, updated: at, source, title: '', body: '', tags: '', resetId });
-    selectEntry(id);
+  const selectEntry = (id: string | null) => {
+    setActiveEntry(id);
+    setDraft(null);
+  };
+  const write = (source = 'Free writing', resetId?: string, dayKey = date) => {
+    const next = blankEntry(dayKey, source, resetId);
+    setDate(dayKey);
+    setDraft(next);
+    setActiveEntry(next.id);
     nav('Journal');
   };
-  const open = (m: NonNullable<ModalState>) => {
-    if (m.type === 'reset') {
-      const recent = Object.values(book.days)
-        .flatMap((d) =>
-          d.resets
-            .filter((r) => !r.ended && now.valueOf() - Date.parse(r.started) < 86400000)
-            .map((r) => ({ date: d.date, at: r.started })),
-        )
-        .sort((a, b) => b.at.localeCompare(a.at))[0];
-      setDate(m.dayKey ?? recent?.date ?? today);
-    }
-    setModal(m);
+  const open = (m: NonNullable<ModalState>) => setModal(m);
+  const startReset = (protocol: Prefs['protocols'][number]) => {
+    const id = uid();
+    const started = new Date();
+    const dayKey = keyDate(started);
+    const reminder = [...thoughtsOf(book.prefs)]
+      .reverse()
+      .find((t) => t.protocolId === protocol.id)?.text;
+    updateDay(dayKey, (d) => ({
+      ...d,
+      resets: [
+        ...d.resets,
+        {
+          id,
+          trigger: protocol.title,
+          protocolId: protocol.id,
+          reminder,
+          steps: [...protocol.steps],
+          step: 0,
+          started: started.toISOString(),
+        },
+      ],
+    }));
+    setManualOpen(false);
+    if (location.hash === '#my-rhythm') history.replaceState(null, '', '#today');
+    setModal({ type: 'reset', id, dayKey });
   };
   const openManual = () => setManualOpen(true);
   const closeManual = () => {
@@ -151,11 +180,13 @@ export default function App() {
         },
         open,
         openManual,
+        startReset,
         close: () => setModal(null),
         modal,
         notify,
         write,
         activeEntry,
+        draft,
         selectEntry,
       }}
     >
@@ -170,6 +201,7 @@ export default function App() {
             className="brand"
             onClick={(e) => {
               e.preventDefault();
+              if (date !== today) selectEntry(null);
               setDate(today);
               nav('Today');
             }}
@@ -181,7 +213,11 @@ export default function App() {
             {navItems}
           </nav>
           <div className="nav-utilities">
-            <button className="reset-top" onClick={() => open({ type: 'reset' })}>
+            <button
+              disabled={!book.ready}
+              className="reset-top"
+              onClick={() => open({ type: 'reset' })}
+            >
               <RotateCcw size={15} />
               找回节奏
             </button>
@@ -215,19 +251,11 @@ export default function App() {
         ) : page === 'Today' ? (
           <Today />
         ) : page === 'Journal' ? (
-          <Journal key={date} />
+          <Journal />
         ) : (
           <Insights />
         )}
       </main>
-      <footer className="footer">
-        <span>
-          <Mark /> 节律 <i> / </i> 生活手记
-        </span>
-        <span>
-          <LockKeyhole size={12} /> 仅保存在本机
-        </span>
-      </footer>
       <nav className="mobile-nav" aria-label="移动端主导航">
         {navItems}
       </nav>

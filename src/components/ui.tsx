@@ -1,36 +1,6 @@
 import { recordedLabel } from '../data/labels';
 import { useEffect, useRef, useId, type ReactNode, type ButtonHTMLAttributes } from 'react';
-import {
-  Sun,
-  Sprout,
-  Feather,
-  Laptop,
-  Coffee,
-  Music2,
-  UsersRound,
-  Moon,
-  Waves,
-  X,
-  PanelLeftClose,
-  PanelRightClose,
-  Compass,
-  Leaf,
-  Sunrise,
-  Footprints,
-  type LucideIcon,
-} from 'lucide-react';
-import { type Kind, type Mode } from '../data/model';
-export const KindIcon: Record<Kind, LucideIcon> = {
-  Movement: Sprout,
-  Focus: Laptop,
-  Nourishment: Coffee,
-  Music: Music2,
-  Connection: UsersRound,
-  Rest: Moon,
-  'Open space': Feather,
-};
-export const ModeIcon: Record<Mode, LucideIcon> = { Normal: Sun, Slow: Leaf, Recovery: Waves };
-export const routineIcons = [Sunrise, Footprints, Moon, Leaf, Compass];
+import { X, PanelLeftClose, PanelRightClose } from 'lucide-react';
 export function Mark() {
   return (
     <svg
@@ -83,6 +53,7 @@ export function DialogFrame({
     const el = ref.current!;
     const previous = document.activeElement as HTMLElement;
     el.showModal();
+    el.querySelector<HTMLElement>('[data-focus]')?.focus();
     return () => {
       el.close();
       if (previous?.isConnected) previous.focus({ preventScroll: true });

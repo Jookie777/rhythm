@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Check,
   Clock3,
@@ -24,12 +24,11 @@ import {
   groupInfo,
   occupiedFor,
   planDraft,
-  presetById,
   scheduleStart,
   type DraftPick,
-  type Preset,
   type StartPolicy,
 } from '../data/catalog';
+import { starterIdeas, frequentActivities, pickActivity } from '../data/planning';
 import { setDay, setPrefs } from '../data/store';
 import { Button, Modal } from './ui';
 import { DraftBlockRow } from './DraftBlockRow';
@@ -44,22 +43,21 @@ export const groupIcons: Record<Group, LucideIcon> = {
   rest: Moon,
 };
 
-const combos = [
-  { name: '工作日组合', ids: ['yoga', 'work', 'gym', 'voice'] },
-  { name: '周末组合', ids: ['yoga', 'book', 'family-call', 'dinner'] },
-];
-const often = ['yoga', 'work', 'gym', 'voice', 'piano', 'cook'];
 type Category = Group | 'often' | 'all' | 'combo';
 export function Composer() {
-  const { day, date, days, prefs, now, today, close, notify } = useApp();
-  const [picks, setPicks] = useState<DraftPick[]>([]),
+  const { day, date, days, prefs, now, today, close, notify, modal } = useApp();
+  const combos = starterIdeas(date, days, prefs);
+  const [picks, setPicks] = useState<DraftPick[]>(
+      () => combos.find((c) => c.id === modal?.id)?.create() ?? [],
+    ),
     [query, setQuery] = useState(''),
     [category, setCategory] = useState<Category>('often');
   const [policy, setPolicy] = useState<StartPolicy>('auto'),
     [specified, setSpecified] = useState('07:00'),
-    [edit, setEdit] = useState<string | null>(null);
+    [edit, setEdit] = useState<string | null>(picks.length === 1 ? picks[0].key : null);
   const search = useRef<HTMLInputElement>(null),
-    library = [...catalog, ...(prefs.activities ?? [])],
+    library = useMemo(() => [...catalog, ...(prefs.activities ?? [])], [prefs.activities]),
+    frequent = useMemo(() => frequentActivities(library, days, date), [library, days, date]),
     name = query.trim(),
     term = name.toLocaleLowerCase();
   const first = picks.find((x) => x.timing !== 'loose');
@@ -89,7 +87,7 @@ export function Composer() {
     category === 'combo'
       ? []
       : category === 'often' && !name
-        ? [...(prefs.activities ?? []), ...often.map(presetById)]
+        ? frequent
         : library.filter(
             (p) =>
               (category === 'all' || category === 'often' || p.group === category) &&
@@ -97,15 +95,14 @@ export function Composer() {
           );
   const bundles =
     category === 'often' || category === 'combo' || category === 'all'
-      ? combos.filter((c) => !name || c.name.includes(name))
+      ? combos.filter((c) =>
+          name ? c.name.toLowerCase().includes(term) : category !== 'often' || !c.id.includes(':'),
+        )
       : [];
   const create =
     !!name &&
     !library.some((p) => p.name.toLocaleLowerCase() === term) &&
     !combos.some((c) => c.name === name);
-  function pick(p: Preset, custom = false): DraftPick {
-    return { key: uid(), preset: p, duration: durationFor(p, prefs), custom };
-  }
   function add(items: DraftPick[]) {
     setPicks((xs) => [...xs, ...items]);
     setQuery('');
@@ -113,9 +110,10 @@ export function Composer() {
   }
   function addCustom() {
     const group = groups.find((g) => g === category) ?? 'errands';
-    add([pick({ id: uid(), name, group, duration: 30 }, true)]);
+    add([pickActivity({ id: uid(), name, group, duration: 30 }, prefs, true)]);
   }
   function patch(id: string, vals: Partial<DraftPick>) {
+    if ('timing' in vals || 'duration' in vals) vals.partial = undefined;
     setPicks((xs) => xs.map((x) => (x.key === id ? { ...x, ...vals } : x)));
     if (picks.length === 1 && vals.timing) setPolicy('auto');
   }
@@ -135,7 +133,9 @@ export function Composer() {
         ...prefs,
         activities: [
           ...(prefs.activities ?? []),
-          ...remembered.filter((x) => x.custom).map((x) => ({ ...x.preset, duration: x.duration })),
+          ...remembered
+            .filter((x) => x.custom || (x.original && !x.original.preset))
+            .map((x) => ({ ...x.preset, duration: x.duration })),
         ],
         durations: {
           ...prefs.durations,
@@ -147,11 +147,13 @@ export function Composer() {
   }
   return (
     <Modal wide title="安排行程" kicker="当天行程" onClose={close}>
-      <p className="dialog-intro">选活动就会自动排时间。想定在几点，直接改开始或结束时间。</p>
       <div className="picker-search">
         <Search size={17} />
         <input
           ref={search}
+          data-focus={
+            !picks.length && window.matchMedia('(pointer: fine)').matches ? true : undefined
+          }
           aria-label="搜索或新建活动"
           placeholder="搜索活动，也可以直接输入新名称"
           value={query}
@@ -167,8 +169,8 @@ export function Composer() {
             e.preventDefault();
             const exact = library.find((p) => p.name.toLocaleLowerCase() === term);
             const combo = combos.find((c) => c.name === name);
-            if (exact) add([pick(exact)]);
-            else if (combo) add(combo.ids.map((id) => pick(presetById(id))));
+            if (exact) add([pickActivity(exact, prefs)]);
+            else if (combo) add(combo.create());
             else addCustom();
           }}
         />
@@ -196,10 +198,10 @@ export function Composer() {
               {groupInfo[g].name}
             </option>
           ))}
-          <option value="combo">组合</option>
+          <option value="combo">组合与模板</option>
         </select>
       </div>
-      <div className="activity-catalog unified-catalog">
+      <div className={'activity-catalog unified-catalog' + (picks.length ? ' has-picks' : '')}>
         {found.map((p) => {
           const I = groupIcons[p.group];
           return (
@@ -207,7 +209,7 @@ export function Composer() {
               type="button"
               key={p.id}
               className={'activity-choice tone-' + p.group}
-              onClick={() => add([pick(p)])}
+              onClick={() => add([pickActivity(p, prefs)])}
             >
               <I size={16} />
               <span>
@@ -221,14 +223,14 @@ export function Composer() {
         {bundles.map((c) => (
           <button
             type="button"
-            key={c.name}
+            key={c.id}
             className="activity-choice bundle-choice"
-            onClick={() => add(c.ids.map((id) => pick(presetById(id))))}
+            onClick={() => add(c.create())}
           >
             <Layers size={16} />
             <span>
               <b>{c.name}</b>
-              <small>{c.ids.length} 个活动</small>
+              <small>{c.count} 个活动</small>
             </span>
             <Plus size={13} />
           </button>
@@ -298,7 +300,10 @@ export function Composer() {
                         patch(x.key, {
                           timing: 'auto',
                           anchor: undefined,
-                          duration: x.duration || durationFor(x.preset, prefs),
+                          duration:
+                            Number.isInteger(x.duration) && x.duration > 0 && x.duration < 1440
+                              ? x.duration
+                              : durationFor(x.preset, prefs),
                         });
                         setPolicy('now');
                       }
@@ -323,7 +328,9 @@ export function Composer() {
         </p>
       )}
       <div className="composer-foot">
-        <small>{picks.length > 1 ? '点时间可单独调整' : ''}</small>
+        <small>
+          {picks.length > 1 ? '点时间单独调整' : picks.length ? '' : '选择活动，自动排时间'}
+        </small>
         <Button variant="primary" onClick={save} disabled={!picks.length || !!plan.error}>
           <Check size={15} />
           加入当天行程

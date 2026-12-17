@@ -165,16 +165,9 @@ function SortableBlocks({
   return (
     <section className="schedule-group" aria-label={loose ? '随时安排' : '有开始时间的行程'}>
       {loose && <div className="eyebrow loose-heading">随时安排</div>}
-      {blocks.length > 1 && (
-        <p className={'move-hint ' + (drag ? 'moving' : '')} aria-hidden="true">
-          {drag ? (
-            describe(drag.active, drag.over)
-          ) : (
-            <>
-              <GripVertical size={13} />
-              {loose ? '拖动手柄调整先后顺序' : '拖动手柄换顺序，时间会随之调整'}
-            </>
-          )}
+      {drag && (
+        <p className="move-hint moving" aria-hidden="true">
+          {describe(drag.active, drag.over)}
         </p>
       )}
       <DndContext
@@ -298,9 +291,14 @@ function BlockRow({
       >
         <GripVertical size={17} />
       </button>
-      <div className="flow-time">
+      <button
+        className="flow-time"
+        type="button"
+        aria-label={'调整「' + b.title + '」时间'}
+        onClick={() => open({ type: 'block', id: b.id })}
+      >
         <b>{timeRange(b)}</b>
-      </div>
+      </button>
       <div className="flow-rail">
         <i />
       </div>

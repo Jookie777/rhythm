@@ -1,9 +1,9 @@
-import { recordedLabel } from '../data/labels';
 import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  BookmarkPlus,
   Check,
   Feather,
   Leaf,
@@ -16,9 +16,11 @@ import {
   Wind,
 } from 'lucide-react';
 import { useApp } from '../appContext';
-import { type ResetEvent, thoughtsOf, pinnedThought, uid } from '../data/model';
-import { setDay } from '../data/store';
-import { Modal, Button } from './ui';
+import { recordedLabel } from '../data/labels';
+import { type ResetEvent, thoughtsOf, blockFeeling } from '../data/model';
+import { updateDay } from '../data/store';
+import { Modal, Button, Field } from './ui';
+
 const icons: Record<string, typeof Wind> = {
   scattered: Wind,
   'reading-drift': BookOpen,
@@ -28,85 +30,102 @@ const icons: Record<string, typeof Wind> = {
   sleep: Leaf,
   plans: Shuffle,
 };
+
+function ChooseReset() {
+  const { days, now, prefs, close, open, startReset } = useApp();
+  const recent = Object.values(days)
+    .flatMap((day) => day.resets.map((r) => ({ dayKey: day.date, r })))
+    .filter(({ r }) => !r.ended && now.valueOf() - Date.parse(r.started) < 86400000)
+    .sort((a, b) => b.r.started.localeCompare(a.r.started))[0];
+  return (
+    <Modal title="怎么了？" kicker="找回节奏" onClose={close}>
+      {recent && (
+        <button
+          className="resume-method"
+          onClick={() => open({ type: 'reset', dayKey: recent.dayKey, id: recent.r.id })}
+        >
+          <RotateCcw size={17} />
+          <span>
+            继续「{recent.r.trigger}」<small>第 {recent.r.step + 1} 步</small>
+          </span>
+          <ArrowRight size={15} />
+        </button>
+      )}
+      <div className="trigger-list">
+        {prefs.protocols.map((p) => {
+          const I = icons[p.id] ?? Waves;
+          return (
+            <button key={p.id} aria-label={p.title} onClick={() => startReset(p)}>
+              <I size={18} />
+              <span>{p.title}</span>
+              <ArrowRight size={14} />
+            </button>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
 export function ResetDialog() {
-  const { day, prefs, close, open, write, notify, modal, selectDate, today, nav } = useApp();
-  const current = [...day.resets].reverse().find((r) => !r.ended);
-  const [eventId, setId] = useState(modal?.id ?? current?.id ?? '');
-  const r = day.resets.find((e) => e.id === eventId);
-  const pin = pinnedThought(prefs);
-  const patch = (p: Partial<ResetEvent>) => {
-    if (!r) return;
-    setDay({ ...day, resets: day.resets.map((v) => (v.id === r.id ? { ...v, ...p } : v)) });
-  };
-  if (!r)
+  const { days, prefs, close, open, write, modal, selectDate, today, nav } = useApp();
+  const key = modal?.dayKey ?? today;
+  const r = days[key]?.resets.find((e) => e.id === modal?.id);
+  const [full, setFull] = useState(false);
+  const [choice, setChoice] = useState(0);
+  if (!r) return <ChooseReset />;
+  const patch = (change: Partial<ResetEvent>) =>
+    updateDay(key, (d) => ({
+      ...d,
+      resets: d.resets.map((v) => (v.id === r.id ? { ...v, ...change } : v)),
+    }));
+  const linked = r.protocolId
+    ? thoughtsOf(prefs)
+        .filter((t) => t.protocolId === r.protocolId)
+        .reverse()
+    : [];
+  const reminders = [...new Set([r.reminder, ...linked.map((t) => t.text)].filter(Boolean))];
+  if (!r.ended) {
+    const last = r.step + 1 >= r.steps.length;
+    const Icon = (r.protocolId && icons[r.protocolId]) || Waves;
     return (
-      <Modal title="怎么了？" kicker="找回节奏" onClose={close}>
-        <p className="dialog-intro">哪种情况最接近现在的你？选一个，就从那里开始。</p>
-        <div className="trigger-list">
-          {prefs.protocols.map((p) => {
-            const I = icons[p.id] ?? Waves;
-            return (
-              <button
-                key={p.id}
-                onClick={() => {
-                  const id = uid();
-                  setDay({
-                    ...day,
-                    resets: [
-                      ...day.resets,
-                      {
-                        id,
-                        trigger: p.title,
-                        protocolId: p.id,
-                        reminder: (pin?.protocolId === p.id
-                          ? pin
-                          : [...thoughtsOf(prefs)].reverse().find((t) => t.protocolId === p.id)
-                        )?.text,
-                        steps: [...p.steps],
-                        step: 0,
-                        started: new Date().toISOString(),
-                      },
-                    ],
-                  });
-                  setId(id);
-                }}
-              >
-                <I size={18} />
-                <span>{p.title}</span>
-                <ArrowRight size={14} />
-              </button>
-            );
-          })}
-        </div>
-        {pin && (
-          <div className="principle-slip">
-            <Feather size={16} />
-            <p>{pin.text}</p>
-          </div>
-        )}
-      </Modal>
-    );
-  if (!r.ended)
-    return (
-      <Modal title="先做这一小步" kicker="找回节奏" onClose={close}>
+      <Modal title={r.trigger} kicker="找回节奏" onClose={close}>
         <div className="reset-focus">
           <div className="reset-emblem">
-            <Waves size={33} />
+            <Icon size={28} />
           </div>
-          <div className="eyebrow">
-            第 {r.step + 1} 步，共 {r.steps.length} 步
-          </div>
-          <h3>{r.steps[Math.min(r.step, r.steps.length - 1)]}</h3>
-          <span className="muted">{r.trigger}</span>
-          {r.reminder && <p className="reset-reminder">“{r.reminder}”</p>}
-          <div className="step-bars">
-            {r.steps.map((_, i) => (
-              <i key={i} className={i <= r.step ? 'filled' : ''} />
-            ))}
-          </div>
+          {!full && (
+            <div className="eyebrow">
+              第 {r.step + 1} 步，共 {r.steps.length} 步
+            </div>
+          )}
+          {full ? (
+            <ol className="method-steps">
+              {r.steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          ) : (
+            <h3 aria-live="polite">{r.steps[Math.min(r.step, r.steps.length - 1)]}</h3>
+          )}
+          {reminders.length > 0 && (
+            <div className="personal-reminder">
+              <p className="reset-reminder">“{reminders[choice % reminders.length]}”</p>
+              {reminders.length > 1 && (
+                <button className="text-link" onClick={() => setChoice(choice + 1)}>
+                  换一句
+                </button>
+              )}
+            </div>
+          )}
+          {r.steps.length > 1 && (
+            <button className="text-link toggle-method" onClick={() => setFull(!full)}>
+              {full ? '一次看一步' : '一次看完'}
+            </button>
+          )}
         </div>
         <div className="form-actions">
-          {r.step > 0 && (
+          {!full && r.step > 0 && (
             <Button variant="plain" onClick={() => patch({ step: r.step - 1 })}>
               <ArrowLeft size={14} />
               上一步
@@ -114,15 +133,17 @@ export function ResetDialog() {
           )}
           <Button
             variant="primary"
-            onClick={() =>
-              patch(
-                r.step + 1 >= r.steps.length
-                  ? { ended: new Date().toISOString(), outcome: 'finished' }
-                  : { step: r.step + 1 },
-              )
-            }
+            onClick={() => {
+              if (full || last)
+                patch({
+                  step: r.steps.length - 1,
+                  ended: new Date().toISOString(),
+                  outcome: 'finished',
+                });
+              else patch({ step: r.step + 1 });
+            }}
           >
-            {r.step + 1 >= r.steps.length ? '完成这次调整' : '下一步'} <ArrowRight size={14} />
+            {full || last ? '完成这次调整' : '下一步'} <ArrowRight size={14} />
           </Button>
         </div>
         <button
@@ -133,55 +154,64 @@ export function ResetDialog() {
         </button>
       </Modal>
     );
+  }
+  const saved = linked.find((t) => t.text === r.note?.trim());
   return (
-    <Modal title="欢迎回来" kicker="这次调整已记下" onClose={close}>
-      <p className="dialog-intro">接下来的时间，你可以重新选择怎么过。</p>
-      <div className="field">
-        <span>刚才的调整有帮助吗？（选填）</span>
-        <div className="chips">
-          {['Yes', 'A little', 'Not this time'].map((v) => (
-            <button
-              className={'chip ' + (r.helped === v ? 'selected' : '')}
-              key={v}
-              onClick={() => patch({ helped: v })}
-            >
-              {recordedLabel(v)}
-            </button>
-          ))}
-        </div>
+    <Modal title="这次有帮助吗？" kicker={r.trigger} onClose={close}>
+      <div className="chips reset-feedback">
+        {['Yes', 'A little', 'Not this time'].map((v) => (
+          <button
+            type="button"
+            className={'chip ' + (r.helped === v ? 'selected' : '')}
+            aria-pressed={r.helped === v}
+            key={v}
+            onClick={() => patch({ helped: r.helped === v ? undefined : v })}
+          >
+            {recordedLabel(v)}
+          </button>
+        ))}
       </div>
-      <div className="option-list">
+      <Field label="想留给下次的经验（选填）">
+        <textarea
+          rows={2}
+          value={r.note ?? ''}
+          onChange={(e) => patch({ note: e.target.value })}
+          placeholder="比如，把手机留在客厅更容易睡着。"
+        />
+      </Field>
+      {r.note?.trim() && prefs.protocols.some((p) => p.id === r.protocolId) && (
         <button
+          className="text-link remember-reset"
+          onClick={() =>
+            open({ type: 'thought', protocolId: r.protocolId, text: r.note, id: saved?.id })
+          }
+        >
+          <BookmarkPlus size={15} />
+          {saved ? '编辑手册里的提醒' : '收入手册，下次遇到时提醒我'}
+        </button>
+      )}
+      <div className="reset-followups">
+        <button
+          className="text-link"
           onClick={() => {
             selectDate(today);
             nav('Today');
-            open({ type: 'replan' });
+            open({
+              type:
+                days[today]?.blocks.length || days[today]?.archived.some((b) => !blockFeeling(b))
+                  ? 'replan'
+                  : 'compose',
+            });
           }}
         >
-          <RotateCcw size={18} />
-          <span>
-            <b>重排今天剩下的时间</b>
-            <small>从现在还能做的事开始。</small>
-          </span>
-          <ArrowRight size={15} />
+          <RotateCcw size={15} />
+          安排剩下的时间
         </button>
-        <button onClick={() => write('Reset reflection', r.id)}>
-          <Feather size={18} />
-          <span>
-            <b>写几句感受</b>
-            <small>记下刚才什么对你有用。</small>
-          </span>
-          <ArrowRight size={15} />
+        <button className="text-link" onClick={() => write('Reset reflection', r.id, key)}>
+          <Feather size={15} />
+          写几句感受
         </button>
-      </div>
-      <div className="form-actions">
-        <Button
-          variant="primary"
-          onClick={() => {
-            close();
-            notify('调整记录已保存');
-          }}
-        >
+        <Button variant="primary" onClick={close}>
           <Check size={15} />
           完成
         </Button>

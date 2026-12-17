@@ -44,9 +44,19 @@ export function DraftBlockRow({
     fixed = x.timing === 'fixed';
   // Fixed times stay editable even if the proposed interval conflicts and the planner rejects it.
   const start = loose ? '' : fixed ? (x.anchor ?? '') : (preview?.start ?? '');
-  const end = endOf(start, x.duration);
+  const end = x.partial === 'start' ? '' : endOf(start, x.duration);
+  const validDuration =
+    Number.isInteger(x.duration) && x.duration > 0 && x.duration < 1440
+      ? x.duration
+      : usualDuration;
   const overnight = !!end && toMinutes(start) + x.duration >= 1440;
-  const range = loose ? '随时' : start && end ? timeRange({ start, end, overnight }) : '待调整';
+  const range = x.partial
+    ? timeRange({ start, end: x.partial === 'end' ? (x.original?.end ?? '') : '' })
+    : loose
+      ? '随时'
+      : start && end
+        ? timeRange({ start, end, overnight })
+        : '待调整';
   function setStart(time: string) {
     onPatch({ timing: 'fixed', anchor: time });
   }
@@ -58,8 +68,7 @@ export function DraftBlockRow({
     });
   }
   function unscheduled() {
-    const valid = Number.isInteger(x.duration) && x.duration > 0 && x.duration < 1440;
-    onPatch({ timing: 'loose', anchor: undefined, duration: valid ? x.duration : usualDuration });
+    onPatch({ timing: 'loose', anchor: undefined, duration: validDuration });
   }
   return (
     <li>
@@ -68,6 +77,7 @@ export function DraftBlockRow({
           type="button"
           className="draft-summary"
           aria-label={'调整「' + x.preset.name + '」'}
+          aria-describedby={id + '-range'}
           aria-expanded={editing}
           aria-controls={editing ? id : undefined}
           onClick={onToggle}
@@ -75,7 +85,7 @@ export function DraftBlockRow({
           <span className="draft-name">
             <b>{x.preset.name}</b>
           </span>
-          <span className="draft-range">
+          <span id={id + '-range'} className="draft-range">
             <span>{range}</span>
             {!loose && (
               <small>
@@ -121,7 +131,7 @@ export function DraftBlockRow({
                   min={1}
                   max={1439}
                   aria-label={x.preset.name + '时长'}
-                  value={x.duration || ''}
+                  value={x.partial ? '' : x.duration || ''}
                   onChange={(e) => onPatch({ duration: Number(e.target.value) })}
                 />
               </Field>
@@ -136,7 +146,7 @@ export function DraftBlockRow({
                   onPatch({
                     timing: 'auto',
                     anchor: undefined,
-                    duration: x.duration || usualDuration,
+                    duration: validDuration,
                   })
                 }
               >

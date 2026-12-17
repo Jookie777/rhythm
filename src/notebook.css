@@ -1,0 +1,610 @@
+/* Writing and browsing */
+.journal-actions {
+  gap: 18px;
+}
+.journal-actions .text-link {
+  font-size: 13px;
+  min-height: 36px;
+}
+.browse-toggle {
+  display: none;
+}
+.quick-body {
+  border: 0;
+  border-radius: 9px;
+  resize: vertical;
+  line-height: 1.85;
+  font-size: 17px;
+  width: 100%;
+  padding: 14px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.quick-actions {
+  gap: 6px;
+}
+.quick-actions .save-caption {
+  margin: 0 auto 0 0;
+}
+.journal-layout {
+  gap: clamp(22px, 3.2vw, 46px);
+}
+.library-top b {
+  font-size: 14px;
+  font-weight: 560;
+}
+.page-journal .search-field {
+  margin-top: 14px;
+  min-height: 42px;
+  padding-block: 4px;
+}
+.page-journal .entry-row {
+  gap: 5px;
+  padding: 15px 12px;
+  border-left: 2px solid transparent;
+}
+.entry-row:hover {
+  background: var(--wash);
+}
+.page-journal .entry-row.selected {
+  border-left-color: var(--forest);
+  border-radius: 0 7px 7px 0;
+}
+.page-journal .entry-row b {
+  font-size: 15px;
+}
+.page-journal .entry-row span {
+  font-size: 12px;
+}
+.page-journal .entry-row span:empty {
+  display: none;
+}
+.editor {
+  min-width: 0;
+  min-height: clamp(450px, calc(100dvh - 245px), 1050px);
+  padding: 20px clamp(22px, 3vw, 46px);
+  box-shadow: 0 5px 20px #2b3d2610;
+}
+.note-origin {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.note-origin .text-link {
+  font-size: 12px;
+}
+.editor .entry-title {
+  margin: 20px 0 6px;
+}
+html:lang(zh-CN) .editor .entry-body,
+html:lang(zh-CN) .editor .markdown-body {
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.95;
+  letter-spacing: 0.012em;
+  caret-color: var(--forest);
+  overflow-wrap: anywhere;
+}
+.editor .entry-body {
+  appearance: none;
+  min-height: clamp(280px, 43dvh, 640px);
+  padding: 5px 0 24px;
+}
+.entry-body::selection,
+.entry-title::selection {
+  background: var(--sage);
+  color: var(--ink);
+}
+.editor .tag-field {
+  margin-top: 8px;
+}
+.editor .editor-meta {
+  min-height: 35px;
+  padding: 8px 0 0;
+}
+.editor .clip-thought {
+  margin: 0;
+  font-size: 12px;
+}
+.tag-field span {
+  flex-shrink: 0;
+}
+.editor .markdown-body {
+  flex: 1;
+}
+.markdown-body table,
+.markdown-body pre {
+  max-width: 100%;
+}
+body:has(.focus-mode) :is(.topbar, .date-strip, .journal-top, .mobile-nav) {
+  display: none;
+}
+body:has(.focus-mode) .page-journal {
+  padding-block: 0;
+}
+.focus-mode .editor {
+  min-height: 100dvh;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding-top: clamp(18px, 4vh, 48px);
+}
+.focus-mode .editor-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  padding: 9px 0;
+}
+.focus-mode .entry-body {
+  min-height: 55dvh;
+}
+.focus-mode .tag-field {
+  display: none;
+}
+
+/* Week and history */
+.week-filters {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 3px;
+  margin: -3px;
+}
+.week-filters button,
+.week-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  border-radius: 22px;
+  font-size: 12px;
+  padding: 7px 12px;
+  color: var(--muted);
+}
+.week-filters button:hover,
+.week-links button:hover {
+  background: var(--wash);
+  color: var(--forest);
+}
+.week-filters button[aria-pressed='true'] {
+  background: var(--sage);
+  color: var(--forest);
+  font-weight: 610;
+}
+.week-filters i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.week-board {
+  margin-top: 12px;
+}
+.week-date {
+  padding: 11px 12px;
+  justify-content: space-between;
+  gap: 4px;
+}
+.week-date:hover {
+  background: var(--sage);
+}
+.week-date span {
+  font-size: 13px;
+}
+.week-date b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.week-column.is-today .week-date {
+  background: var(--forest);
+  color: var(--paper);
+}
+.week-blocks {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  padding: 8px;
+}
+.week-block {
+  gap: 3px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+.week-block:hover {
+  background: color-mix(in srgb, var(--tint) 85%, var(--tone));
+}
+.week-block small {
+  font-size: 11px;
+}
+.week-block b {
+  font-size: 13px;
+}
+.week-links {
+  gap: 2px;
+  flex-wrap: wrap;
+  margin: 0 6px;
+}
+.week-links button {
+  font-size: 11.5px;
+  padding: 5px 6px;
+}
+.review-grid {
+  gap: clamp(22px, 4vw, 52px);
+}
+.review-grid section {
+  min-width: 0;
+}
+.review-grid > :only-child {
+  grid-column: 1/-1;
+  max-width: 840px;
+  width: 100%;
+}
+.review-grid h2,
+.method-history h3 {
+  font-size: 25px;
+}
+.week-reflection {
+  background: none;
+  padding: 0;
+}
+.week-reflection p {
+  font-size: 16px;
+  color: var(--ink);
+  line-height: 1.9;
+  font-family: var(--serif);
+}
+.review-grid .review-input {
+  font-size: 17px;
+  line-height: 1.8;
+  margin: 0;
+  background: var(--card);
+}
+.review-grid .record-list small,
+.trace-days small,
+.method-history small {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-grid .record-list b,
+.method-history b,
+.trace-days b {
+  overflow-wrap: anywhere;
+}
+.observation-text {
+  margin: 17px 0;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.trace-days {
+  max-height: 34dvh;
+  overflow-y: auto;
+}
+.method-history {
+  margin-top: 22px;
+}
+.method-history details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.method-history summary {
+  cursor: pointer;
+  color: var(--forest);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.method-history .field-hint {
+  margin-top: 9px;
+}
+.trace-days button > span,
+.method-history button > span {
+  gap: 4px;
+}
+
+/* Recovery and manual */
+.manual-content .thought-grid {
+  margin-top: 13px;
+}
+.manual-content .thought-card {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 11px 4px 17px;
+  width: 100%;
+}
+.manual-content .thought-card:hover {
+  background: var(--wash);
+}
+.manual-content .thought-card p {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.manual-content .thought-card small {
+  color: var(--muted);
+}
+.manual-content .thought-card .eyebrow {
+  font-size: 11px;
+}
+.manual-content .book-section {
+  margin-top: 14px;
+}
+.manual-content .section-heading .btn {
+  margin-top: 0;
+}
+.manual-content .section-heading:first-child {
+  margin-top: 0;
+}
+.manual-content .method-list {
+  margin-top: 12px;
+}
+.method-row .icon-button {
+  min-width: 38px;
+  min-height: 38px;
+}
+.resume-method {
+  border-radius: 9px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 13px;
+  background: var(--sage);
+}
+.trigger-list {
+  gap: 2px;
+}
+.trigger-list button {
+  border: 0;
+  background: none;
+  border-radius: 7px;
+  padding: 13px 10px;
+  font-size: 15px;
+}
+.trigger-list button > svg:last-child {
+  color: var(--weak);
+}
+.reset-focus {
+  margin: 22px 0 14px;
+}
+.reset-focus .reset-emblem {
+  height: 56px;
+  width: 56px;
+  margin-bottom: 15px;
+}
+html:lang(zh-CN) .reset-focus h3 {
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.personal-reminder {
+  background: var(--peach);
+  border-radius: 8px;
+  margin: 15px 0 2px;
+  padding: 13px 17px;
+  overflow-wrap: anywhere;
+}
+.personal-reminder .reset-reminder {
+  font-size: 17px;
+  padding: 0;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.personal-reminder button {
+  margin-top: 5px;
+}
+.method-steps {
+  text-align: left;
+  padding: 0 0 0 24px;
+  margin: 0;
+  line-height: 1.7;
+}
+.method-steps li {
+  padding: 8px 0 8px 6px;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.method-steps li::marker {
+  font-family: var(--serif);
+  color: var(--warm);
+}
+.toggle-method {
+  padding: 9px 0;
+  color: var(--muted);
+}
+.reset-followups {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 21px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.reset-followups .btn {
+  margin-left: auto;
+}
+.remember-reset {
+  min-height: 36px;
+}
+.reset-feedback {
+  margin-block: 22px;
+}
+.sheet:has(.reset-focus) .form-actions {
+  justify-content: center;
+  margin-top: 6px;
+}
+.sheet:has(.reset-focus) .form-actions .btn {
+  margin: 0;
+  min-width: 100px;
+}
+.sheet:has(.reset-focus) .quiet-action {
+  min-height: 36px;
+}
+@media (min-width: 761px) {
+  .week-column {
+    display: flex;
+    flex-direction: column;
+    min-height: 155px;
+  }
+  .week-links {
+    margin-top: auto;
+    border-top: 1px solid var(--line);
+    padding-top: 5px;
+  }
+}
+@media (max-width: 950px) {
+  .week-blocks {
+    padding: 6px 4px;
+  }
+  .week-block {
+    padding: 6px 4px;
+  }
+  .week-block small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .section-title {
+    margin: 6px 0 16px;
+    gap: 6px;
+  }
+  .section-title .btn {
+    min-height: 38px;
+  }
+  .journal-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .journal-layout:not(.browsing) .journal-library {
+    display: none;
+  }
+  .browse-toggle {
+    display: inline-flex;
+  }
+  .journal-actions {
+    justify-content: flex-end;
+    gap: 12px;
+    margin: 0;
+  }
+  .journal-actions .text-link {
+    font-size: 12px;
+  }
+  .journal-actions .btn {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .journal-library {
+    padding: 9px 0 4px;
+  }
+  .journal-records {
+    max-height: 35dvh;
+  }
+  .journal-layout .entry-row {
+    padding: 9px;
+  }
+  .journal-layout .entry-row span:not(:empty) {
+    display: block;
+  }
+  .editor {
+    padding: 12px 15px;
+    min-height: calc(100dvh - 265px);
+  }
+  .editor .entry-title {
+    margin-top: 12px;
+  }
+  html:lang(zh-CN) .editor .entry-body,
+  html:lang(zh-CN) .editor .markdown-body {
+    font-size: 17px;
+    line-height: 1.9;
+  }
+  .editor .entry-body {
+    min-height: 37dvh;
+  }
+  .week-board {
+    display: block;
+  }
+  .week-column,
+  .week-column:last-child {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0;
+  }
+  .week-column:last-child {
+    border-bottom: 0;
+  }
+  .week-date {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 7px;
+    border: 0;
+  }
+  .week-blocks {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    padding: 7px 8px;
+    gap: 5px;
+    min-height: 55px;
+  }
+  .week-block {
+    padding: 6px 9px;
+    max-width: 100%;
+  }
+  .week-block small {
+    font-size: 11px;
+  }
+  .week-links {
+    grid-column: 2;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .week-links button {
+    padding: 4px 6px 6px;
+  }
+  .review-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .review-grid > section + section {
+    margin-top: 0;
+    padding-top: 16px;
+  }
+  .reset-followups {
+    gap: 10px;
+  }
+  .reset-followups .text-link {
+    font-size: 12px;
+  }
+  .reset-followups .btn {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 410px) {
+  .journal-actions {
+    gap: 9px;
+  }
+  .journal-import {
+    font-size: 0 !important;
+    justify-content: center;
+    width: 34px;
+  }
+  .journal-import svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .editor,
+  .draft-edit {
+    animation: arrive 0.15s ease-out;
+  }
+}

@@ -6,6 +6,7 @@ import { DayBlocks } from '../components/DayBlocks';
 import {
   Activity,
   ArrowDownUp,
+  ArrowUpRight,
   Bookmark,
   ChevronDown,
   ChevronRight,
@@ -16,13 +17,21 @@ import {
   BookMarked,
   Plus,
   Sun,
+  Moon,
 } from 'lucide-react';
 import { useApp } from '../appContext';
-import { clock, nowTime, dateLabel, offset, pinnedThought } from '../data/model';
+import {
+  blockFeeling,
+  clock,
+  nowTime,
+  dateLabel,
+  offset,
+  pinnedThought,
+  asDate,
+} from '../data/model';
 import { timeRange } from '../data/catalog';
-import { todoListName } from '../data/labels';
+import { starterIdeas } from '../data/planning';
 import { Button } from '../components/ui';
-import { ActionMenu } from '../components/ActionMenu';
 // Hashes select top-level pages; in-page shortcuts move focus without changing the route.
 function WorkspaceShortcuts() {
   return (
@@ -30,14 +39,13 @@ function WorkspaceShortcuts() {
       {(
         [
           { id: 'schedule', label: '行程', Icon: CalendarDays },
-          { id: 'day', label: todoListName.day, Icon: ListChecks },
-          { id: 'life', label: todoListName.life, Icon: BookMarked },
+          { id: 'day', label: '当天待办', Icon: ListChecks },
+          { id: 'life', label: '生活待办', Icon: BookMarked },
           { id: 'moments', label: '状态', Icon: Activity },
         ] as const
       ).map(({ id, label, Icon }) => (
         <button
           type="button"
-          lang={id === 'day' || id === 'life' ? 'en' : undefined}
           key={id}
           aria-controls={'today-' + id}
           onClick={() => {
@@ -54,7 +62,7 @@ function WorkspaceShortcuts() {
   );
 }
 export function Today() {
-  const { day, date, today, now, prefs, days, open, openManual, write } = useApp();
+  const { day, date, today, now, prefs, days, open, openManual } = useApp();
   const [archive, setArchive] = useState(false);
   const pin = pinnedThought(prefs),
     at = nowTime(now),
@@ -62,6 +70,22 @@ export function Today() {
   const previous = (days[offset(date, -1)]?.blocks ?? []).filter(
     (b) => b.overnight && b.end > '00:00',
   );
+  const active =
+    isToday &&
+    day.blocks.find(
+      (b) => b.start && b.end && b.start <= at && (b.overnight || b.end > at) && !blockFeeling(b),
+    );
+  const next = isToday && day.blocks.find((b) => b.start > at && !blockFeeling(b));
+  const featured = active || next;
+  const ClockIcon = at < '06:00' || at >= '19:00' ? Moon : Sun;
+  const ideas = day.blocks.length ? [] : starterIdeas(date, days, prefs);
+  const plan = [0, 6].includes(asDate(date).getDay()) ? 'weekend' : 'weekday';
+  const shortcuts = [
+    ...ideas.filter((i) => i.id.startsWith('repeat:')),
+    ...ideas.filter((i) => i.id.startsWith('template:')).reverse(),
+    ...ideas.filter((i) => i.id === plan),
+    ...ideas.filter((i) => i.id !== plan && !i.id.includes(':')),
+  ].slice(0, 3);
   return (
     <>
       <section className="hero today-banner">
@@ -69,15 +93,38 @@ export function Today() {
         <div className="hero-content">
           <div className="banner-meta">
             <div className="hero-date">
-              <Sun size={14} />
+              <ClockIcon size={15} />
               {isToday ? clock(at) : dateLabel(date)}
             </div>
-            <button type="button" className="banner-write" onClick={() => write('Daily note')}>
+            <button
+              type="button"
+              className="banner-write"
+              onClick={() => open({ type: 'quickNote' })}
+            >
               <Feather size={13} />
               随手写几句
             </button>
           </div>
-          <h1>{isToday ? '今日安排' : '当日安排'}</h1>
+          <h1>
+            {featured ? (
+              <button
+                className="now-block"
+                onClick={() => open({ type: 'block', id: featured.id })}
+              >
+                <span>{(active ? '此刻 · ' : '接下来 · ') + featured.title}</span>
+                <small>
+                  {active
+                    ? '到 ' + (active.overnight ? '次日 ' : '') + active.end
+                    : featured.start + ' 开始'}{' '}
+                  <ArrowUpRight size={14} />
+                </small>
+              </button>
+            ) : isToday ? (
+              '今日安排'
+            ) : (
+              '当日安排'
+            )}
+          </h1>
           {pin && (
             <button
               type="button"
@@ -92,9 +139,6 @@ export function Today() {
             </button>
           )}
         </div>
-        <span className="plate" aria-hidden="true">
-          图 01　／　河谷
-        </span>
       </section>
       <WorkspaceShortcuts />
       <div className="today-workspace">
@@ -105,29 +149,30 @@ export function Today() {
               当天行程
             </h2>
             <div className="inline-actions">
+              {(day.blocks.length > 0 || day.archived.some((b) => !blockFeeling(b))) && (
+                <button
+                  className="text-link replan-now"
+                  aria-label="重排余下时间"
+                  onClick={() => open({ type: 'replan' })}
+                >
+                  <ArrowDownUp size={14} />
+                  重排
+                </button>
+              )}
               <Button variant="primary" onClick={() => open({ type: 'compose' })}>
                 <Plus size={15} />
                 安排行程
               </Button>
-              <ActionMenu
-                label="当天行程选项"
-                items={[
-                  ...(day.blocks.length
-                    ? [
-                        {
-                          label: '重排余下时间',
-                          icon: ArrowDownUp,
-                          run: () => open({ type: 'replan' }),
-                        },
-                      ]
-                    : []),
-                  {
-                    label: '日程模板',
-                    icon: LayoutTemplate,
-                    run: () => open({ type: 'templates' }),
-                  },
-                ]}
-              />
+              {(day.blocks.length > 0 || prefs.templates.length > 0) && (
+                <button
+                  className="icon-button"
+                  title="日程模板"
+                  aria-label="日程模板"
+                  onClick={() => open({ type: 'templates' })}
+                >
+                  <LayoutTemplate size={17} />
+                </button>
+              )}
             </div>
           </div>
           {day.intention && (
@@ -149,8 +194,16 @@ export function Today() {
           ))}
           <DayBlocks key={date}>
             <div className="fresh-plan">
-              <h3>今天想把时间留给什么？</h3>
-              <p>点「安排行程」，选几个活动或套用工作日组合。</p>
+              <h3>{isToday ? '今天想把时间留给什么？' : '从哪份安排开始？'}</h3>
+              <div className="plan-starts">
+                {shortcuts.map((c) => (
+                  <button key={c.id} onClick={() => open({ type: 'compose', id: c.id })}>
+                    <span>{c.name}</span>
+                    <small>{c.count} 个时段</small>
+                    <ChevronRight size={15} />
+                  </button>
+                ))}
+              </div>
             </div>
           </DayBlocks>
           {!!day.archived.length && (

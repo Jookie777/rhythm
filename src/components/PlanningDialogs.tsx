@@ -1,79 +1,55 @@
-import { duplicateBlock, occupiedFor, timeRange } from '../data/catalog';
 import {
+  duplicateBlock,
+  occupiedFor,
+  lengthLabel,
   groupInfo,
   groupOf,
   lengthOf,
   shiftStart,
-  placePicks,
   presetById,
-  durationFor,
 } from '../data/catalog';
-import { dayMode, recordedLabel } from '../data/labels';
+import { recordedLabel } from '../data/labels';
 import { useState } from 'react';
-import { Check, Plus, Archive, Bookmark, ChevronRight } from 'lucide-react';
+import { Plus, Bookmark, ChevronRight, Trash2 } from 'lucide-react';
 import { useApp } from '../appContext';
-import { Button, Modal, Field, Chips, ModeIcon } from './ui';
-import {
-  modes,
-  groups,
-  modeInfo,
-  asDate,
-  block,
-  suggested,
-  uid,
-  splitRemaining,
-  nowTime,
-  offset,
-  replan,
-  withBlockFeeling,
-  type Mode,
-  type Block,
-} from '../data/model';
+import { Button, Modal, Field, Chips } from './ui';
+import { groups, block, uid, nowTime, offset, withBlockFeeling, type Block } from '../data/model';
 import { setDay, setPrefs } from '../data/store';
-export function ModeField({ value, onChange }: { value: Mode; onChange: (v: Mode) => void }) {
-  return (
-    <div className="mode-options" role="group" aria-label="今日节奏">
-      {modes.map((m) => {
-        const I = ModeIcon[m];
-        return (
-          <button
-            type="button"
-            key={m}
-            className={value === m ? 'selected' : ''}
-            aria-pressed={value === m}
-            onClick={() => onChange(m)}
-          >
-            <I size={17} />
-            {dayMode[m]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 export function CheckDialog() {
-  const { day, date, now, close, notify } = useApp();
-  const [energy, setEnergy] = useState(''),
-    [mind, setMind] = useState(''),
-    [note, setNote] = useState(''),
-    [sleep, setSleep] = useState(''),
-    [quality, setQuality] = useState(''),
-    [time, setTime] = useState(nowTime(now));
+  const { day, date, now, close, notify, modal, open } = useApp();
+  const legacy = modal?.id === 'check';
+  const index = Number(modal?.id);
+  const original = legacy ? day.check : day.moments?.[index];
+  const [energy, setEnergy] = useState(original?.energy ?? ''),
+    [mind, setMind] = useState(original?.mind ?? ''),
+    [note, setNote] = useState(original?.note ?? ''),
+    [sleep, setSleep] = useState(original?.sleep ?? ''),
+    [quality, setQuality] = useState(original?.quality ?? ''),
+    [deleting, setDeleting] = useState(false),
+    [time, setTime] = useState(nowTime(original ? new Date(original.at) : now));
+  function save(remove = false) {
+    const at =
+      original && time === nowTime(new Date(original.at))
+        ? original.at
+        : new Date(date + 'T' + time).toISOString();
+    const item = { energy, mind, note, sleep, quality, at };
+    const moments = [...(day.moments ?? [])];
+    if (legacy) setDay({ ...day, check: remove ? undefined : item });
+    else {
+      if (original) moments.splice(index, 1, ...(remove ? [] : [item]));
+      else moments.push(item);
+      setDay({ ...day, moments });
+    }
+  }
   return (
-    <Modal kicker="此刻的状态" title="现在感觉怎么样？" onClose={close}>
+    <Modal kicker="此刻的状态" title={original ? '编辑状态' : '现在感觉怎么样？'} onClose={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (!time || !(energy || mind || note.trim() || sleep || quality)) return;
-          setDay({
-            ...day,
-            moments: [
-              ...(day.moments ?? []),
-              { energy, mind, note, sleep, quality, at: new Date(date + 'T' + time).toISOString() },
-            ],
-          });
+          save();
           close();
-          notify('已记下这个时刻');
+          notify(original ? '已更新状态' : '已记下这个时刻');
         }}
       >
         <Field label="记录时间">
@@ -104,7 +80,10 @@ export function CheckDialog() {
         <Field label="此刻的想法（选填）">
           <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
-        <details className="disclosure">
+        <details
+          className="disclosure"
+          open={!!(original?.sleep || original?.quality) || undefined}
+        >
           <summary>也记下睡眠</summary>
           <div className="form-two">
             <Field label="睡了几小时">
@@ -129,73 +108,44 @@ export function CheckDialog() {
             </Field>
           </div>
         </details>
+        {original && note.trim() && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => {
+              if (!time) return;
+              save();
+              open({ type: 'thought', text: note.trim() });
+            }}
+          >
+            <Bookmark size={14} />
+            把这段话收入手册
+          </button>
+        )}
         <div className="form-actions">
+          {original && (
+            <Button
+              variant="plain"
+              disabled={!time}
+              onClick={() => {
+                if (!deleting) return setDeleting(true);
+                save(true);
+                close();
+                notify('已移除这条状态');
+              }}
+            >
+              {deleting ? '确认移除' : '移除'}
+            </Button>
+          )}
           <Button
             type="submit"
             disabled={!(energy || mind || note.trim() || sleep || quality)}
             variant="primary"
           >
-            记下此刻
+            {original ? '保存修改' : '记下此刻'}
           </Button>
         </div>
       </form>
-    </Modal>
-  );
-}
-export function ModeDialog() {
-  const { day, close, notify } = useApp(),
-    [mode, setMode] = useState(day.mode),
-    [plan, setPlan] = useState(false);
-  return (
-    <Modal title="选一个适合今天的节奏" kicker="今日节奏" onClose={close}>
-      <p className="dialog-intro">看一看此刻的精力，再决定今天怎么过。</p>
-      <div className="option-list">
-        {modes.map((m) => {
-          const I = ModeIcon[m];
-          return (
-            <button
-              key={m}
-              className={m === mode ? 'selected' : ''}
-              onClick={() => {
-                setMode(m);
-                setPlan(m !== day.mode);
-              }}
-            >
-              <I />
-              <span>
-                <b>{dayMode[m]}</b>
-                <small>{modeInfo[m]}</small>
-              </span>
-              {m === mode && <Check size={16} />}
-            </button>
-          );
-        })}
-      </div>
-      <label className="tick-line">
-        <input type="checkbox" checked={plan} onChange={(e) => setPlan(e.target.checked)} />
-        换用这个节奏的建议日程，原安排会保留在历史记录中
-      </label>
-      <div className="form-actions">
-        <Button
-          variant="primary"
-          onClick={() => {
-            setDay({
-              ...day,
-              mode,
-              ...(plan
-                ? {
-                    blocks: suggested(mode, [0, 6].includes(asDate(day.date).getDay())),
-                    archived: [...day.archived, ...day.blocks],
-                  }
-                : {}),
-            });
-            close();
-            notify('今日节奏已更新');
-          }}
-        >
-          采用这个节奏
-        </Button>
-      </div>
     </Modal>
   );
 }
@@ -250,11 +200,15 @@ export function BlockDialog() {
     [saveActivity, setSaveActivity] = useState(false),
     [usualMinutes, setUsualMinutes] = useState(30),
     [err, setErr] = useState('');
+  const changeTimes = (next: Block) => {
+    setErr('');
+    set({ ...next, overnight: !!(next.start && next.end && next.end < next.start) });
+  };
   const patch = (p: Partial<Block>) => set({ ...b, ...p });
   return (
     <Modal
       title={copying ? '复制时段' : existing ? '编辑时段' : '添加一个时段'}
-      kicker="今日行程"
+      kicker="当天行程"
       onClose={close}
     >
       {copying && (
@@ -271,12 +225,8 @@ export function BlockDialog() {
             setErr('请给这个时段起个名字。');
             return;
           }
-          if (b.start && b.end && (b.overnight ? b.end >= b.start : b.end <= b.start)) {
-            setErr(
-              b.overnight
-                ? '跨夜时段须在次日更早的钟点结束。'
-                : '结束时间要晚于开始时间，跨夜时请勾选次日结束。',
-            );
+          if (b.start && b.start === b.end) {
+            setErr('开始和结束时间不能相同。');
             return;
           }
           const item = {
@@ -341,22 +291,31 @@ export function BlockDialog() {
             <input
               type="time"
               value={b.start}
-              onChange={(e) => set(shiftStart(b, e.target.value))}
+              onChange={(e) => changeTimes(shiftStart(b, e.target.value))}
             />
           </Field>
-          <Field label="结束时间（选填）">
-            <input type="time" value={b.end} onChange={(e) => patch({ end: e.target.value })} />
+          <Field label={b.overnight ? '结束时间（次日）' : '结束时间（选填）'}>
+            <input
+              type="time"
+              value={b.end}
+              onChange={(e) => changeTimes({ ...b, end: e.target.value })}
+            />
           </Field>
         </div>
-        <label className="tick-line">
-          <input
-            type="checkbox"
-            disabled={!b.start || !b.end}
-            checked={!!b.overnight}
-            onChange={(e) => patch({ overnight: e.target.checked })}
-          />
-          次日结束（如夜间睡眠）
-        </label>
+        {(b.start || b.end) && (
+          <div className="interval-tools">
+            <span>
+              {lengthOf(b) > 0 && (b.overnight ? '次日结束 · ' : '') + lengthLabel(lengthOf(b))}
+            </span>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => changeTimes({ ...b, start: '', end: '' })}
+            >
+              暂不定时间
+            </button>
+          </div>
+        )}
         <Field label="一句备注">
           <input
             value={b.detail}
@@ -384,7 +343,7 @@ export function BlockDialog() {
             />
           </Field>
         )}
-        <p className="field-hint">保存后按开始时间排列；没有开始时间的活动留在「随时」。</p>
+
         {err && (
           <p role="alert" className="error-text">
             {err}
@@ -399,192 +358,99 @@ export function BlockDialog() {
     </Modal>
   );
 }
-export function ReplanDialog() {
-  const { day, close, now, date, today, notify } = useApp(),
-    [at, setAt] = useState(date === today ? nowTime(now) : '15:00'),
-    [mode, setMode] = useState(day.mode),
-    [first, setFirst] = useState(''),
-    [keep, setKeep] = useState<string[]>(splitRemaining(day.blocks, at).remaining.map((b) => b.id));
-  const { remaining, past } = splitRemaining(day.blocks, at);
-  return (
-    <Modal title="从现在重新安排" kicker="重排日程" onClose={close}>
-      <p className="dialog-intro">过去的时间不用补。看看接下来，还有什么是你想做的。</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setDay(replan(day, at, keep, first, mode));
-          close();
-          notify('接下来的日程已更新');
-        }}
-      >
-        <div className="form-two">
-          <Field label="从几点开始">
-            <input
-              type="time"
-              required
-              value={at}
-              onChange={(e) => {
-                setAt(e.target.value);
-                setKeep(splitRemaining(day.blocks, e.target.value).remaining.map((b) => b.id));
-              }}
-            />
-          </Field>
-          <Field label="今日节奏">
-            <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-              {modes.map((m) => (
-                <option value={m} key={m}>
-                  {dayMode[m]}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <p className="info-strip">
-          <Archive size={16} />
-          {past.length
-            ? '之前的 ' + past.length + ' 个时段会保留在当天的历史记录中。'
-            : '接下来的时间，可以由你来安排。'}
-        </p>
-        <Field label="接下来，我想先做的一件事">
-          <input
-            placeholder="例如：换好衣服，走去咖啡馆"
-            value={first}
-            onChange={(e) => setFirst(e.target.value)}
-          />
-        </Field>
-        <div className="field">
-          <span>选择想保留的安排</span>
-          {remaining.length ? (
-            remaining.map((b) => (
-              <label className="check-row" key={b.id}>
-                <input
-                  type="checkbox"
-                  checked={keep.includes(b.id)}
-                  onChange={(e) =>
-                    setKeep(e.target.checked ? [...keep, b.id] : keep.filter((i) => i !== b.id))
-                  }
-                />
-                <b>{b.title}</b>
-                <small>{timeRange(b)}</small>
-              </label>
-            ))
-          ) : (
-            <p className="muted">没有剩余时段。留点空白也很好。</p>
-          )}
-        </div>
-        <div className="form-actions">
-          <Button type="submit" variant="primary">
-            采用这个安排 <ChevronRight size={14} />
-          </Button>
-        </div>
-      </form>
-    </Modal>
-  );
-}
 export function TemplatesDialog() {
-  const { day, prefs, close, notify } = useApp(),
-    [name, setName] = useState(''),
-    [chosen, setChosen] = useState('');
-  const presets = [
-    ...modes.map((mode, i) => ({
-      id: mode,
-      title: ['平常的工作日', '悠闲周末', '只做最基本的事'][i],
-      mode,
-      blocks:
-        mode === 'Recovery'
-          ? suggested(mode)
-          : placePicks(
-              (mode === 'Normal'
-                ? ['yoga', 'work', 'gym', 'voice']
-                : ['yoga', 'book', 'family-call', 'dinner']
-              ).map((id) => {
-                const p = presetById(id);
-                return { key: uid(), preset: p, duration: durationFor(p, prefs) };
-              }),
-              mode === 'Normal' ? '07:00' : '09:00',
-              [],
-              true,
-            ).blocks,
-    })),
-    ...prefs.templates,
-  ];
-  const tpl = presets.find((t) => t.id === chosen);
+  const { day, prefs, open, close, notify } = useApp();
+  const [name, setName] = useState('');
+  const [remove, setRemove] = useState('');
   return (
-    <Modal title="从熟悉的安排开始" kicker="日程模板" onClose={close}>
-      <p className="dialog-intro">
-        选一个大致的框架，再按自己的需要调整。原来的安排会留在当天的历史记录里。
-      </p>
-      <div className="option-list">
-        {presets.map((t) => (
-          <button
-            className={chosen === t.id ? 'selected' : ''}
-            key={t.id}
-            onClick={() => setChosen(t.id)}
-          >
-            <Bookmark size={17} />
-            <span>
-              <b>{t.title}</b>
-              <small>
-                {t.blocks.length} 个时段 · {dayMode[t.mode]}
-              </small>
-            </span>
-            {t.id === chosen && <Check size={16} />}
-          </button>
-        ))}
-      </div>
-      {tpl && (
-        <div className="form-actions">
-          <Button
-            variant="primary"
-            onClick={() => {
-              setDay({
-                ...day,
-                mode: tpl.mode,
-                blocks: tpl.blocks.map((b) => ({ ...withBlockFeeling(b, null), id: uid() })),
-                archived: [...day.archived, ...day.blocks],
-              });
-              close();
-              notify('已采用模板');
-            }}
-          >
-            采用模板
-          </Button>
+    <Modal title="日程模板" kicker="当天行程" onClose={close}>
+      {prefs.templates.length > 0 && (
+        <div className="saved-templates">
+          {prefs.templates.map((t) => (
+            <div key={t.id}>
+              <button
+                className="template-preview"
+                disabled={!t.blocks.length}
+                onClick={() => open({ type: 'compose', id: 'template:' + t.id })}
+              >
+                <Bookmark size={15} />
+                <span>
+                  <b>{t.title}</b>
+                  <small>{t.blocks.map((b) => b.title).join(' · ') || '空模板'}</small>
+                </span>
+                <ChevronRight size={14} />
+              </button>
+              {remove === t.id ? (
+                <>
+                  <button className="text-link" onClick={() => setRemove('')}>
+                    取消
+                  </button>
+                  <button
+                    className="text-link"
+                    onClick={() => {
+                      setPrefs({
+                        ...prefs,
+                        templates: prefs.templates.filter((x) => x.id !== t.id),
+                      });
+                      setRemove('');
+                    }}
+                  >
+                    确定移除
+                  </button>
+                </>
+              ) : (
+                <button
+                  className="icon-button"
+                  aria-label={'移除模板「' + t.title + '」'}
+                  onClick={() => setRemove(t.id)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+          ))}
         </div>
       )}
-      <form
-        className="separate-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!name.trim()) return;
-          setPrefs({
-            ...prefs,
-            templates: [
-              ...prefs.templates,
-              {
-                id: uid(),
-                title: name.trim(),
-                mode: day.mode,
-                blocks: day.blocks.map((b) => withBlockFeeling(b, null)),
-              },
-            ],
-          });
-          setName('');
-          notify('模板已保存');
-        }}
-      >
-        <Field label="把当天的日程存为模板">
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="例如：咖啡馆里的下午"
-          />
-        </Field>
-        <Button type="submit" variant="outline">
-          <Plus size={14} />
-          保存模板
-        </Button>
-      </form>
+      {day.blocks.length > 0 && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            setPrefs({
+              ...prefs,
+              templates: [
+                ...prefs.templates,
+                {
+                  id: uid(),
+                  title: name.trim(),
+                  mode: day.mode,
+                  blocks: day.blocks.map((b) => ({ ...withBlockFeeling(b, null), tasks: [] })),
+                },
+              ],
+            });
+            close();
+            notify('模板已保存');
+          }}
+        >
+          <Field label="把这一天存为模板">
+            <input
+              required
+              placeholder="模板名称"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <div className="form-actions">
+            <Button type="submit" variant="primary" disabled={!name.trim()}>
+              <Plus size={14} />
+              保存模板
+            </Button>
+          </div>
+        </form>
+      )}
+      {!day.blocks.length && !prefs.templates.length && (
+        <p className="dialog-intro">先安排几个时段，就能保存自己的模板。</p>
+      )}
     </Modal>
   );
 }

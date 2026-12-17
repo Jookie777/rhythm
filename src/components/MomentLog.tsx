@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { useApp } from '../appContext';
-import { momentsOf, timeLabel } from '../data/model';
+import { timeLabel } from '../data/model';
 import { recordedLabel } from '../data/labels';
 import { Button } from './ui';
 
 export function MomentLog() {
   const { day, open } = useApp();
-  const moments = momentsOf(day).reverse();
+  const moments = [
+    ...(day.check ? [{ id: 'check', moment: day.check }] : []),
+    ...(day.moments ?? []).map((moment, i) => ({ id: String(i), moment })),
+  ]
+    .reverse()
+    .sort((a, b) => Date.parse(b.moment.at) - Date.parse(a.moment.at));
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     if (list.current) list.current.scrollTop = 0;
@@ -31,7 +36,7 @@ export function MomentLog() {
           aria-label="当天的状态记录"
           key={day.date}
         >
-          {moments.map((c, i) => {
+          {moments.map(({ moment: c, id }) => {
             const labels = [
               recordedLabel(c.mind),
               c.energy && '精力' + recordedLabel(c.energy),
@@ -39,12 +44,22 @@ export function MomentLog() {
               recordedLabel(c.quality),
             ].filter(Boolean);
             return (
-              <li key={c.at + ':' + (moments.length - 1 - i)}>
-                <time dateTime={c.at}>{timeLabel(c.at)}</time>
-                <div>
-                  {labels.length > 0 && <p className="moment-labels">{labels.join(' · ')}</p>}
-                  {c.note && <p className="moment-note">{c.note}</p>}
-                </div>
+              <li key={id}>
+                <button
+                  type="button"
+                  className="moment-edit"
+                  aria-label={'编辑 ' + timeLabel(c.at) + ' 的状态'}
+                  onClick={() => open({ type: 'check', id })}
+                >
+                  <time dateTime={c.at}>
+                    {timeLabel(c.at)}
+                    <Pencil size={11} />
+                  </time>
+                  <div>
+                    {labels.length > 0 && <p className="moment-labels">{labels.join(' · ')}</p>}
+                    {c.note && <p className="moment-note">{c.note}</p>}
+                  </div>
+                </button>
               </li>
             );
           })}

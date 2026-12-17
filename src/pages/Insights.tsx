@@ -1,52 +1,87 @@
 import { useState } from 'react';
-import { ArrowUpRight, BookOpen, ChevronRight, Feather, RotateCcw } from 'lucide-react';
+import { BookOpen, ChevronRight, Feather, RotateCcw, History, Activity } from 'lucide-react';
 import { useApp } from '../appContext';
-import { blockFeeling, dateLabel, formatDate, offset, weekStart, timeLabel } from '../data/model';
+import {
+  blockFeeling,
+  dateLabel,
+  formatDate,
+  offset,
+  weekStart,
+  timeLabel,
+  groups,
+  momentsOf,
+  type Group,
+} from '../data/model';
 import { feelingLabel, WeekFeeling } from '../components/BlockFeelingPicker';
 import { timeRange, groupInfo, groupOf } from '../data/catalog';
 import { recordedLabel } from '../data/labels';
 import { setPrefs } from '../data/store';
-import { Button, Eyebrow } from '../components/ui';
+import { entryName, hasText, newestFirst } from '../data/journal';
+import { recentDays } from '../data/observations';
+import { Button } from '../components/ui';
 export function Insights() {
   const { days, date, today, entries, prefs, selectDate, selectEntry, nav, open, pending, error } =
     useApp();
   const start = weekStart(date),
     keys = Array.from({ length: 7 }, (_, i) => offset(start, i));
+  const [group, setGroup] = useState<Group | ''>('');
+  const available = groups.filter((g) =>
+    keys.some((k) => days[k]?.blocks.some((b) => groupOf(b) === g)),
+  );
+  const filter = group && available.includes(group) ? group : '';
+  const history =
+    start <= today &&
+    recentDays(days, date, today).records.some(
+      (d) => d.resets.length || momentsOf(d).some((m) => m.mind),
+    );
   const [editing, setEditing] = useState(''),
     [prompt, setPrompt] = useState('');
   const events = keys
     .flatMap((k) => (days[k]?.resets ?? []).map((r) => ({ k, r })))
     .sort((a, b) => b.r.started.localeCompare(a.r.started));
   const notes = Object.values(entries)
-    .filter((e) => keys.includes(e.date) && (e.title || e.body))
-    .sort((a, b) => b.at.localeCompare(a.at));
+    .filter((e) => keys.includes(e.date) && hasText(e))
+    .sort(newestFirst);
   function visit(k: string) {
     selectDate(k);
     nav('Today');
   }
   return (
     <>
-      <div className="page-heading">
-        <div>
-          <Eyebrow>
-            <span className="tiny-rule" /> 每周手记
-          </Eyebrow>
-          <h1>回望</h1>
-          <p>翻一翻这周的安排，看看在哪些时刻找回了节奏。</p>
-        </div>
-      </div>
-      <section className="week-planner">
-        <div className="section-heading">
-          <div>
-            <Eyebrow>
-              <i className="number">01</i> 一周行程
-            </Eyebrow>
-            <h2>这一周，都安排了什么</h2>
+      <header className="section-title">
+        <h1>一周回望</h1>
+        {history && (
+          <Button variant="outline" onClick={() => open({ type: 'observations' })}>
+            <History size={15} />
+            四周记录
+          </Button>
+        )}
+      </header>
+      <section className="week-planner" aria-label="一周行程">
+        {available.length > 1 && (
+          <div className="week-filters" role="group" aria-label="按活动分类查看">
+            <button aria-pressed={!filter} onClick={() => setGroup('')}>
+              全部
+            </button>
+            {available.map((g) => (
+              <button
+                key={g}
+                className={'tone-' + g}
+                aria-pressed={g === filter}
+                onClick={() => setGroup(g === filter ? '' : g)}
+              >
+                <i />
+                {groupInfo[g].name}
+              </button>
+            ))}
           </div>
-        </div>
+        )}
         <div className="week-board">
           {keys.map((k) => {
-            const blocks = days[k]?.blocks ?? [];
+            const blocks = (days[k]?.blocks ?? []).filter((b) => !filter || groupOf(b) === filter);
+            const writings = notes.filter((e) => e.date === k);
+            const moments = days[k] ? momentsOf(days[k]) : [];
+            const mood = [...moments].reverse().find((m) => m.mind)?.mind;
             return (
               <div key={k} className={'week-column ' + (k === today ? 'is-today' : '')}>
                 <button
@@ -83,26 +118,50 @@ export function Insights() {
                       );
                     })
                   ) : (
-                    <span className="week-unplanned">留白</span>
+                    <span className="week-unplanned">—</span>
                   )}
-                  {!!days[k]?.archived.length && (
+                  {!filter && !!days[k]?.archived.length && (
                     <button className="week-previous" onClick={() => visit(k)}>
                       另有 {days[k].archived.length} 项早先安排
                     </button>
                   )}
                 </div>
+                {!filter && (mood || writings.length > 0) && (
+                  <div className="week-links">
+                    {mood && (
+                      <button
+                        onClick={() => visit(k)}
+                        aria-label={'查看' + dateLabel(k) + '的状态'}
+                      >
+                        <Activity size={13} />
+                        {recordedLabel(mood)}
+                      </button>
+                    )}
+                    {writings.length > 0 && (
+                      <button
+                        title={entryName(writings[0])}
+                        aria-label={'阅读' + dateLabel(k) + '的手记'}
+                        onClick={() => {
+                          selectDate(k);
+                          selectEntry(writings[0].id);
+                          nav('Journal');
+                        }}
+                      >
+                        <BookOpen size={13} />
+                        手记 {writings.length}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
       </section>
-      <div className="review-grid">
-        <section>
-          <Eyebrow>
-            <i className="number">02</i> 找回节奏
-          </Eyebrow>
-          <h2>调整记录</h2>
-          {events.length ? (
+      <div className="review-grid" key={start}>
+        {events.length > 0 && (
+          <section>
+            <h2>调整记录</h2>
             <div className="record-list events">
               {events.map(({ k, r }) => (
                 <button key={r.id} onClick={() => open({ type: 'event', id: r.id, dayKey: k })}>
@@ -116,22 +175,16 @@ export function Insights() {
                     <b>{r.trigger}</b>
                     <small>
                       {r.helped ? recordedLabel(r.helped) : r.ended ? '已收尾' : '尚未收尾'}
+                      {r.note ? ' · ' + r.note : ''}
                     </small>
                   </span>
                   <ChevronRight size={15} />
                 </button>
               ))}
             </div>
-          ) : (
-            <p className="reading-empty">
-              这一周还没有调整记录。用过的方法和当时的感受会留在这里。
-            </p>
-          )}
-        </section>
+          </section>
+        )}
         <section>
-          <Eyebrow>
-            <i className="number">03</i> 写给自己
-          </Eyebrow>
           <h2>每周回顾</h2>
           {editing === start ? (
             <>
@@ -178,11 +231,7 @@ export function Insights() {
             </>
           ) : (
             <div className="week-reflection">
-              {prefs.reviews[start] ? (
-                <p>{prefs.reviews[start]}</p>
-              ) : (
-                <p>留一页给这一周，想写的时候再写。</p>
-              )}
+              {prefs.reviews[start] ? <p>{prefs.reviews[start]}</p> : null}
               <Button
                 variant="outline"
                 onClick={() => {
@@ -197,30 +246,6 @@ export function Insights() {
           )}
         </section>
       </div>
-      {notes.length > 0 && (
-        <details className="week-journals">
-          <summary>这周的手记 · {notes.length} 篇</summary>
-          <div className="record-list">
-            {notes.map((e) => (
-              <button
-                key={e.id}
-                onClick={() => {
-                  selectDate(e.date);
-                  selectEntry(e.id);
-                  nav('Journal');
-                }}
-              >
-                <BookOpen size={15} />
-                <span>
-                  <small>{dateLabel(e.date)}</small>
-                  <b>{e.title || e.body.slice(0, 55)}</b>
-                </span>
-                <ArrowUpRight size={14} />
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
     </>
   );
 }

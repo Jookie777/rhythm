@@ -4,22 +4,33 @@ import {
   ChevronRight,
   BookOpen,
   Feather,
-  Leaf,
+  Pencil,
+  Search,
   LockKeyhole,
   Pin,
   Plus,
 } from 'lucide-react';
 import { useApp } from '../appContext';
 import { refreshBackupStatus, setPrefs, useBackupStatus } from '../data/store';
-import { thoughtsOf, pinnedThought, microSteps, type Prefs } from '../data/model';
+import { thoughtsOf, pinnedThought, type Prefs } from '../data/model';
 import { appearance } from '../data/labels';
 import { Button, SideDrawer, Eyebrow } from './ui';
 export function ManualDrawer({ onClose, status }: { onClose: () => void; status: ReactNode }) {
-  const { prefs, open } = useApp(),
+  const { prefs, open, startReset } = useApp(),
     [section, setSection] = useState<'想记住的话' | '调整方法' | '设备与备份'>('想记住的话'),
-    [filter, setFilter] = useState('全部');
+    [filter, setFilter] = useState('全部'),
+    [query, setQuery] = useState('');
   const all = thoughtsOf(prefs),
     pin = pinnedThought(prefs);
+  const visible = all
+    .filter(
+      (t) =>
+        (filter === '全部' || t.type === filter) &&
+        t.text.toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .reverse();
+  const showPin = pin && filter === '全部' && !query.trim();
+  const types = ['全部', ...new Set(all.map((t) => t.type))];
   return (
     <SideDrawer
       id="life-manual"
@@ -39,7 +50,7 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
       <div className="manual-content" key={section}>
         {section === '想记住的话' ? (
           <>
-            {pin && (
+            {pin && showPin && (
               <section className="philosophy">
                 <div>
                   <Eyebrow>
@@ -57,26 +68,40 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
               </section>
             )}
             <div className="section-heading book-section">
-              <h3>我的收藏</h3>
+              <h3>我的手册</h3>
               <Button variant="outline" onClick={() => open({ type: 'thought' })}>
                 <Plus size={15} />
                 记下一条
               </Button>
             </div>
-            <div className="chips book-filters">
-              {['全部', '原则', '优先事项', '新领悟'].map((v) => (
-                <button
-                  className={'chip ' + (v === filter ? 'selected' : '')}
-                  key={v}
-                  onClick={() => setFilter(v)}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
+            {(all.length > 5 || query) && (
+              <div className="search-field">
+                <Search size={15} />
+                <input
+                  type="search"
+                  value={query}
+                  aria-label="搜索手册"
+                  placeholder="搜索手册"
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+            )}
+            {(types.length > 2 || filter !== '全部') && (
+              <div className="chips book-filters">
+                {types.map((v) => (
+                  <button
+                    className={'chip ' + (v === filter ? 'selected' : '')}
+                    key={v}
+                    onClick={() => setFilter(v)}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="thought-grid">
-              {all
-                .filter((t) => filter === '全部' || t.type === filter)
+              {visible
+                .filter((t) => !showPin || t.id !== pin?.id)
                 .map((t) => (
                   <button
                     className="thought-card"
@@ -95,8 +120,10 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
                   </button>
                 ))}
             </div>
-            {!all.some((t) => filter === '全部' || t.type === filter) && (
-              <p className="empty">暂无记录</p>
+            {!visible.length && (
+              <p className="empty">
+                {all.length ? '没有匹配的记录' : '在手记里选中一句话，就能把它放在这里。'}
+              </p>
             )}
           </>
         ) : section === '调整方法' ? (
@@ -108,39 +135,36 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
                 添加方法
               </Button>
             </div>
-            <div className="protocol-grid">
+            <div className="method-list">
               {prefs.protocols.map((r) => (
-                <button
-                  className="protocol-card"
-                  key={r.id}
-                  onClick={() => open({ type: 'protocol', id: r.id })}
-                >
-                  <small>{r.steps.length} 步</small>
-                  <h3>{r.title}</h3>
-                  <p>{r.steps[0]}</p>
-                  <span>
-                    编辑方法 <ChevronRight size={13} />
-                  </span>
-                </button>
+                <div key={r.id} className="method-row">
+                  <button
+                    className="method-start"
+                    aria-label={'开始「' + r.title + '」'}
+                    onClick={() => startReset(r)}
+                  >
+                    <span>
+                      <b>{r.title}</b>
+                      <small>{r.steps[0]}</small>
+                    </span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                  <button
+                    className="icon-button"
+                    title="编辑方法"
+                    aria-label={'编辑「' + r.title + '」的方法'}
+                    onClick={() => open({ type: 'protocol', id: r.id })}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                </div>
               ))}
             </div>
-            <div className="book-section">
-              <Eyebrow>
-                <Leaf size={15} /> 可复用的小动作
-              </Eyebrow>
-              <h2>从一件小事开始</h2>
-              <p className="section-sub">编辑调整方法时，可以直接挑这些动作加入步骤。</p>
-              <div className="micro-shelf">
-                {microSteps(prefs)
-                  .slice(0, 6)
-                  .map((s) => (
-                    <span key={s}>{s}</span>
-                  ))}
-              </div>
+            <details className="disclosure">
+              <summary>管理常用小动作</summary>
               <div className="record-list">
                 {prefs.routines.map((r) => (
                   <button key={r.id} onClick={() => open({ type: 'routine', id: r.id })}>
-                    <Leaf size={14} />
                     {r.title}
                     <ChevronRight size={14} />
                   </button>
@@ -150,7 +174,7 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
                 <Plus size={14} />
                 添加一组小动作
               </Button>
-            </div>
+            </details>
           </>
         ) : (
           <section className="device-settings">

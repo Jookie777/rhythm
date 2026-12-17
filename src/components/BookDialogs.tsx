@@ -11,7 +11,7 @@ export function ThoughtDialog() {
     old = all.find((t) => t.id === modal?.id);
   const [text, setText] = useState(old?.text ?? modal?.text ?? ''),
     [type, setType] = useState<Thought['type']>(old?.type ?? '新领悟'),
-    [protocol, setProtocol] = useState(old?.protocolId ?? ''),
+    [protocol, setProtocol] = useState(old?.protocolId ?? modal?.protocolId ?? ''),
     [pin, setPin] = useState(!!old && old.id === pinnedThought(prefs)?.id);
   const sourceId = old?.entryId ?? modal?.entryId,
     source = sourceId ? entries[sourceId] : null;
@@ -113,7 +113,7 @@ export function ThoughtDialog() {
   );
 }
 export function EventDialog() {
-  const { days, date, modal, entries, selectDate, selectEntry, nav, open, close, notify } =
+  const { days, date, modal, prefs, entries, selectDate, selectEntry, nav, open, close, notify } =
     useApp();
   const key = modal?.dayKey ?? date,
     d = days[key],
@@ -126,7 +126,17 @@ export function EventDialog() {
         <p>这条记录已不在当前设备上。</p>
       </Modal>
     );
-  const linked = Object.values(entries).filter((e) => e.resetId === r.id);
+  const linked = Object.values(entries).filter(
+    (e) => e.resetId === r.id && (e.title.trim() || e.body.trim()),
+  );
+  const save = () =>
+    setDay({
+      ...d,
+      resets: d.resets.map((x) => (x.id === r.id ? { ...x, note, helped: help || undefined } : x)),
+    });
+  const thought = thoughtsOf(prefs).find(
+    (t) => t.protocolId === r.protocolId && t.text === note.trim(),
+  );
   return (
     <Modal title={r.trigger} kicker="调整记录" onClose={close}>
       <p className="dialog-intro">
@@ -147,12 +157,7 @@ export function EventDialog() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          setDay({
-            ...d,
-            resets: d.resets.map((x) =>
-              x.id === r.id ? { ...x, note, helped: help || undefined } : x,
-            ),
-          });
+          save();
           close();
           notify('调整记录已保存');
         }}
@@ -175,12 +180,30 @@ export function EventDialog() {
             placeholder="刚才哪一步有用？也可以留空。"
           />
         </Field>
+        {note.trim() && prefs.protocols.some((p) => p.id === r.protocolId) && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => {
+              save();
+              open({
+                type: 'thought',
+                text: note.trim(),
+                protocolId: r.protocolId,
+                id: thought?.id,
+              });
+            }}
+          >
+            {thought ? '编辑手册里的提醒' : '收入手册，下次遇到时提醒我'}
+          </button>
+        )}
         {linked.map((e) => (
           <button
             type="button"
             key={e.id}
             className="text-link source-link"
             onClick={() => {
+              save();
               selectDate(e.date);
               selectEntry(e.id);
               nav('Journal');
@@ -192,7 +215,12 @@ export function EventDialog() {
         ))}
         <div className="form-actions">
           {!r.ended && (
-            <Button onClick={() => open({ type: 'reset', id: r.id, dayKey: key })}>
+            <Button
+              onClick={() => {
+                save();
+                open({ type: 'reset', id: r.id, dayKey: key });
+              }}
+            >
               继续这次调整
             </Button>
           )}
