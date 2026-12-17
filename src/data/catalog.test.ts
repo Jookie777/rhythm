@@ -175,13 +175,14 @@ test('起点只有一套规则；自定义、固定、自动和随时的活动�
     /重叠/,
   );
   const copy = duplicateBlock(
-    { ...busy, completedAt: '2026-12-13T17:00:00Z', tasks: ['准备材料'] },
+    { ...busy, completedAt: '2026-12-13T17:00:00Z', feeling: 'satisfied', tasks: ['准备材料'] },
     'copy',
     [busy],
     [],
   );
   assert.equal(copy.id, 'copy');
   assert.equal(copy.completedAt, null);
+  assert.equal(copy.feeling, null);
   assert.deepEqual(copy.tasks, ['准备材料']);
   assert.equal(timeRange(copy), '17:00–次日 01:00');
 });

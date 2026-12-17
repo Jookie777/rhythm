@@ -15,6 +15,7 @@ test('日程：改时间自动排序，触屏拖动预览后保存，行内删�
     gym = block('健身', 'Movement', '', '19:00', '20:30'),
     cook = block('做饭', 'Nourishment', '', '21:00', '21:45');
   day.blocks = [cook, gym, voice]; // A previously saved, unsorted plan.
+  voice.completedAt = '2026-12-13T18:30:00Z'; // Old checks carry no satisfaction rating.
   await store.restore({ version: 1, days: [day], prefs: initialPrefs(), entries: [] });
   const rect = (y, h) => ({
     x: 0,
@@ -70,10 +71,15 @@ test('日程：改时间自动排序，触屏拖动预览后保存，行内删�
     await act(async () => root.render(createElement(App)));
     assert.deepEqual(titles(), ['练声', '健身', '做饭']);
     assert.ok(ui.getByText('19:00–20:30'));
-    const gymCheck = () => ui.getByRole('checkbox', { name: '完成时段「健身」' });
-    assert.equal(gymCheck().checked, false);
-    await click(gymCheck());
-    assert.equal(gymCheck().checked, true);
+    const gymFeeling = (label) => btn('「健身」的感受：' + label);
+    assert.ok(btn('「练声」的感受：已做，未评价'));
+    await click(gymFeeling('未记录'));
+    assert.ok(ui.getByRole('dialog', { name: '记录「健身」的感受' }));
+    await click(btn('满意'));
+    await click(gymFeeling('满意'));
+    assert.equal(btn('满意').getAttribute('aria-pressed'), 'true');
+    await click(btn('一般'));
+    assert.equal(document.activeElement, gymFeeling('一般'));
     assert.deepEqual(store.snapshot().todos, []);
     assert.equal(ui.queryByRole('dialog'), null);
     assert.equal(ui.queryByRole('menu'), null);
@@ -138,15 +144,25 @@ test('日程：改时间自动排序，触屏拖动预览后保存，行内删�
     await act(async () => waitFor(async () => assert.deepEqual(await readTimes(), expected)));
     await act(async () => store.boot());
     assert.deepEqual(titles(), ['做饭', '健身', '练声']);
-    assert.equal(gymCheck().checked, true);
+    assert.ok(gymFeeling('一般'));
     const backup = store.checkBackup(JSON.stringify(store.snapshot()));
     await act(async () => store.restore(backup));
     const nav = within(ui.getByRole('navigation', { name: '主导航', exact: true }));
     await click(nav.getByRole('link', { name: '回望', exact: true }));
-    assert.ok(ui.getByRole('button', { name: '18:00–19:30 健身，已完成' }));
+    assert.ok(ui.getByRole('button', { name: '18:00–19:30 健身，一般' }));
+    assert.ok(ui.getByRole('button', { name: /练声，已做，未评价/ }));
     await click(nav.getByRole('link', { name: '今日', exact: true }));
-    await click(gymCheck());
-    assert.equal(gymCheck().checked, false);
+    await click(gymFeeling('一般'));
+    await click(btn('不满意'));
+    await click(gymFeeling('不满意'));
+    await click(btn('没做'));
+    await click(gymFeeling('没做'));
+    await act(async () => fireEvent.keyDown(document.activeElement, { key: 'Escape' }));
+    assert.equal(ui.queryByRole('dialog'), null);
+    assert.equal(document.activeElement, gymFeeling('没做'));
+    await click(gymFeeling('没做'));
+    await click(btn('清除记录'));
+    assert.ok(gymFeeling('未记录'));
     for (const name of ['练声', '健身', '做饭']) await remove(name);
     assert.ok(ui.getByText('今天想把时间留给什么？'));
     await click(btn('撤销'));

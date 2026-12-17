@@ -25,6 +25,7 @@ import {
   nowTime,
   offset,
   replan,
+  withBlockFeeling,
   type Mode,
   type Block,
 } from '../data/model';
@@ -539,7 +540,7 @@ export function TemplatesDialog() {
               setDay({
                 ...day,
                 mode: tpl.mode,
-                blocks: tpl.blocks.map((b) => ({ ...b, id: uid(), completedAt: null })),
+                blocks: tpl.blocks.map((b) => ({ ...withBlockFeeling(b, null), id: uid() })),
                 archived: [...day.archived, ...day.blocks],
               });
               close();
@@ -563,7 +564,7 @@ export function TemplatesDialog() {
                 id: uid(),
                 title: name.trim(),
                 mode: day.mode,
-                blocks: day.blocks.map((b) => ({ ...b, completedAt: null })),
+                blocks: day.blocks.map((b) => withBlockFeeling(b, null)),
               },
             ],
           });

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { MomentLog } from '../components/MomentLog';
 import { TodoPanel } from '../components/TodoList';
-import { BlockCompletion, DayBlocks } from '../components/DayBlocks';
+import { BlockFeelingPicker } from '../components/BlockFeelingPicker';
+import { DayBlocks } from '../components/DayBlocks';
 import {
   Activity,
   ArrowDownUp,
@@ -139,8 +140,8 @@ export function Today() {
             </p>
           )}
           {previous.map((b) => (
-            <div className={'carry-night' + (b.completedAt ? ' block-complete' : '')} key={b.id}>
-              <BlockCompletion block={b} date={offset(date, -1)} />
+            <div className="carry-night" key={b.id}>
+              <BlockFeelingPicker block={b} date={offset(date, -1)} />
               <span>
                 <span className="activity-name">{b.title}</span> · 昨日 {b.start}–今日 {b.end}
               </span>
@@ -160,15 +161,12 @@ export function Today() {
               </button>
               {archive &&
                 day.archived.map((b, i) => (
-                  <p
-                    className={'archived-block' + (b.completedAt ? ' block-complete' : '')}
-                    key={i}
-                  >
-                    <BlockCompletion block={b} date={date} archived />
+                  <div className="archived-block" key={i}>
+                    <BlockFeelingPicker block={b} date={date} archived />
                     <span>
                       {timeRange(b)} · <span className="activity-name">{b.title}</span>
                     </span>
-                  </p>
+                  </div>
                 ))}
             </div>
           )}

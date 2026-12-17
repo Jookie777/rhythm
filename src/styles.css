@@ -830,7 +830,7 @@ button:active:not(:disabled) {
 .archived {
   padding-top: 8px;
 }
-.archived p {
+.archived-block {
   margin-top: 5px;
   color: var(--muted);
   font-size: 12px;

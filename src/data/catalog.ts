@@ -1,4 +1,4 @@
-import type { Block, Group, Kind, Prefs } from './model';
+import { withBlockFeeling, type Block, type Group, type Kind, type Prefs } from './model.ts';
 export const groupInfo: Record<Group, { name: string; kind: Kind; short: string }> = {
   main: { name: '工作与练习', short: '投入', kind: 'Focus' },
   errands: { name: '杂务与出行', short: '杂务', kind: 'Open space' },
@@ -297,9 +297,8 @@ export function planDraft(
 }
 export function duplicateBlock(b: Block, id: string, occupied: Block[], following: Block[]): Block {
   const copy = {
-    ...b,
+    ...withBlockFeeling(b, null),
     id,
-    completedAt: null,
     tasks: [...b.tasks],
     start: '',
     end: '',

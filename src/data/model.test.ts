@@ -11,6 +11,8 @@ import {
   pinnedThought,
   replan,
   splitRemaining,
+  withBlockFeeling,
+  blockFeeling,
   thoughtsOf,
   weekStart,
 } from './model.ts';
@@ -66,11 +68,14 @@ test('已完成时段重排后仍留在原时间，也不再列作剩余事项',
   };
   const loose = { ...block('取快递', 'Open space'), completedAt: finished.completedAt };
   const later = block('练琴', 'Music', '', '18:00', '18:30');
-  day.blocks = [finished, later, loose];
+  const poor = withBlockFeeling(block('工作', 'Focus', '', '14:00', '17:00'), 'dissatisfied');
+  const skipped = withBlockFeeling(block('慢跑', 'Movement'), 'skipped');
+  day.blocks = [finished, later, loose, poor, skipped];
   assert.deepEqual(splitRemaining(day.blocks, '15:00').remaining, [later]);
   const next = replan(day, '15:00', [], '', 'Slow');
-  assert.deepEqual(next.blocks, [finished, loose]);
+  assert.deepEqual(next.blocks, [finished, loose, poor, skipped]);
   assert.deepEqual(next.archived, [later]);
+  assert.equal(blockFeeling(withBlockFeeling(finished, null)), null);
 });
 test('backup validation rejects malformed archives before replacing data', () => {
   const valid = { version: 1, days: [newDay('2026-12-13')], entries: [], prefs: initialPrefs() };

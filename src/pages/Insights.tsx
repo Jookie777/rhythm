@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ArrowUpRight, BookOpen, Check, ChevronRight, Feather, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, BookOpen, ChevronRight, Feather, RotateCcw } from 'lucide-react';
 import { useApp } from '../appContext';
-import { dateLabel, formatDate, offset, weekStart, timeLabel } from '../data/model';
+import { blockFeeling, dateLabel, formatDate, offset, weekStart, timeLabel } from '../data/model';
+import { feelingLabel, WeekFeeling } from '../components/BlockFeelingPicker';
 import { timeRange, groupInfo, groupOf } from '../data/catalog';
 import { recordedLabel } from '../data/labels';
 import { setPrefs } from '../data/store';
@@ -43,7 +44,6 @@ export function Insights() {
             <h2>这一周，都安排了什么</h2>
           </div>
         </div>
-        <p className="section-sub">勾号表示你已标记完成的时段。</p>
         <div className="week-board">
           {keys.map((k) => {
             const blocks = days[k]?.blocks ?? [];
@@ -60,14 +60,15 @@ export function Insights() {
                 <div className="week-blocks">
                   {blocks.length ? (
                     blocks.map((b) => {
-                      const g = groupOf(b);
+                      const g = groupOf(b),
+                        mark = blockFeeling(b);
                       return (
                         <button
                           key={b.id}
                           className={'week-block tone-' + g}
                           title={groupInfo[g].name}
                           aria-label={
-                            timeRange(b) + ' ' + b.title + (b.completedAt ? '，已完成' : '')
+                            timeRange(b) + ' ' + b.title + (mark ? '，' + feelingLabel(mark) : '')
                           }
                           onClick={() => {
                             selectDate(k);
@@ -76,12 +77,8 @@ export function Insights() {
                           }}
                         >
                           <small>{timeRange(b)}</small>
-                          <b>
-                            {b.completedAt && (
-                              <Check className="week-done" size={13} aria-hidden="true" />
-                            )}
-                            {b.title}
-                          </b>
+                          <b>{b.title}</b>
+                          {mark && <WeekFeeling mark={mark} />}
                         </button>
                       );
                     })

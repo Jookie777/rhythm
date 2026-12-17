@@ -35,6 +35,9 @@ const thoughtSchema = z.object({
   entryId: z.string().optional(),
 });
 export type Thought = z.infer<typeof thoughtSchema>;
+export const satisfactionLevels = ['satisfied', 'neutral', 'dissatisfied'] as const;
+const feelingSchema = z.enum([...satisfactionLevels, 'skipped']);
+export type BlockFeeling = z.infer<typeof feelingSchema>;
 const blockSchema = z.object({
   id,
   title: z.string().min(1),
@@ -47,6 +50,7 @@ const blockSchema = z.object({
   preset: z.string().optional(),
   overnight: z.boolean().optional(),
   completedAt: z.iso.datetime().nullable().optional(),
+  feeling: feelingSchema.nullable().optional(),
 });
 const checkSchema = z.object({
   energy: z.string(),
@@ -352,8 +356,17 @@ export const initialPrefs = (): Prefs => ({
   reviews: {},
   theme: 'Light',
 });
+// A tick from an older backup records participation, but says nothing about satisfaction.
+export const blockFeeling = (b: Block) => b.feeling ?? (b.completedAt ? 'done' : null);
+export function withBlockFeeling(b: Block, feeling: BlockFeeling | null): Block {
+  return {
+    ...b,
+    feeling,
+    completedAt: feeling && feeling !== 'skipped' ? (b.completedAt ?? null) : null,
+  };
+}
 export function splitRemaining(blocks: Block[], at: string) {
-  const unmarked = blocks.filter((b) => !b.completedAt);
+  const unmarked = blocks.filter((b) => !blockFeeling(b));
   return {
     past: unmarked.filter((b) => b.start && !b.overnight && (b.end || b.start) <= at),
     remaining: unmarked.filter((b) => !b.start || b.overnight || (b.end || b.start) > at),
@@ -363,8 +376,8 @@ export function replan(day: Day, at: string, keep: string[], first: string, mode
   const { past, remaining } = splitRemaining(day.blocks, at);
   const kept = new Set(remaining.filter((b) => keep.includes(b.id)).map((b) => b.id));
   const selected = day.blocks
-    .filter((b) => b.completedAt || kept.has(b.id))
-    .map((b) => (!b.completedAt && b.start && b.start < at ? { ...b, start: at } : b));
+    .filter((b) => blockFeeling(b) || kept.has(b.id))
+    .map((b) => (!blockFeeling(b) && b.start && b.start < at ? { ...b, start: at } : b));
   const blocks = first.trim()
     ? [block(first.trim(), 'Open space', '从这件小事重新开始。', at), ...selected]
     : selected;
