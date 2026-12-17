@@ -35,9 +35,10 @@ const thoughtSchema = z.object({
   entryId: z.string().optional(),
 });
 export type Thought = z.infer<typeof thoughtSchema>;
-export const satisfactionLevels = ['satisfied', 'neutral', 'dissatisfied'] as const;
-const feelingSchema = z.enum([...satisfactionLevels, 'skipped']);
-export type BlockFeeling = z.infer<typeof feelingSchema>;
+export const satisfactionLevels = ['satisfied', 'neutral', 'skipped'] as const;
+export type BlockFeeling = (typeof satisfactionLevels)[number];
+// Keep the original value in existing records and backups; group it with skipped for display.
+const feelingSchema = z.enum([...satisfactionLevels, 'dissatisfied']);
 const blockSchema = z.object({
   id,
   title: z.string().min(1),
@@ -357,7 +358,8 @@ export const initialPrefs = (): Prefs => ({
   theme: 'Light',
 });
 // A tick from an older backup records participation, but says nothing about satisfaction.
-export const blockFeeling = (b: Block) => b.feeling ?? (b.completedAt ? 'done' : null);
+export const blockFeeling = (b: Block) =>
+  b.feeling === 'dissatisfied' ? 'skipped' : (b.feeling ?? (b.completedAt ? 'done' : null));
 export function withBlockFeeling(b: Block, feeling: BlockFeeling | null): Block {
   return {
     ...b,

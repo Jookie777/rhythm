@@ -68,9 +68,21 @@ test('已完成时段重排后仍留在原时间，也不再列作剩余事项',
   };
   const loose = { ...block('取快递', 'Open space'), completedAt: finished.completedAt };
   const later = block('练琴', 'Music', '', '18:00', '18:30');
-  const poor = withBlockFeeling(block('工作', 'Focus', '', '14:00', '17:00'), 'dissatisfied');
+  const poor = {
+    ...block('工作', 'Focus', '', '14:00', '17:00'),
+    feeling: 'dissatisfied' as const,
+  };
   const skipped = withBlockFeeling(block('慢跑', 'Movement'), 'skipped');
   day.blocks = [finished, later, loose, poor, skipped];
+  const restored = backupSchema.parse({
+    version: 3,
+    days: [day],
+    entries: [],
+    todos: [],
+    prefs: initialPrefs(),
+  }).days[0];
+  assert.deepEqual(restored.blocks.map(blockFeeling), ['done', null, 'done', 'skipped', 'skipped']);
+  assert.equal(restored.blocks[3].feeling, 'dissatisfied');
   assert.deepEqual(splitRemaining(day.blocks, '15:00').remaining, [later]);
   const next = replan(day, '15:00', [], '', 'Slow');
   assert.deepEqual(next.blocks, [finished, loose, poor, skipped]);

@@ -153,14 +153,18 @@ test('日程：改时间自动排序，触屏拖动预览后保存，行内删�
     assert.ok(ui.getByRole('button', { name: /练声，已做，未评价/ }));
     await click(nav.getByRole('link', { name: '今日', exact: true }));
     await click(gymFeeling('一般'));
-    await click(btn('不满意'));
-    await click(gymFeeling('不满意'));
-    await click(btn('没做'));
-    await click(gymFeeling('没做'));
+    assert.deepEqual(
+      within(ui.getByRole('dialog'))
+        .getAllByRole('button', { pressed: false })
+        .map((b) => b.textContent),
+      ['满意', '基本没做'],
+    );
+    await click(btn('基本没做'));
+    await click(gymFeeling('基本没做'));
     await act(async () => fireEvent.keyDown(document.activeElement, { key: 'Escape' }));
     assert.equal(ui.queryByRole('dialog'), null);
-    assert.equal(document.activeElement, gymFeeling('没做'));
-    await click(gymFeeling('没做'));
+    assert.equal(document.activeElement, gymFeeling('基本没做'));
+    await click(gymFeeling('基本没做'));
     await click(btn('清除记录'));
     assert.ok(gymFeeling('未记录'));
     for (const name of ['练声', '健身', '做饭']) await remove(name);

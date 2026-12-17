@@ -1788,7 +1788,7 @@ html:lang(zh-CN) .today-banner h1 {
 .feel-neutral {
   --face-color: #87681d;
 }
-.feel-dissatisfied {
+.feel-skipped {
   --face-color: #a45b4b;
 }
 [data-theme='dark'] .feel-satisfied {
@@ -1797,7 +1797,7 @@ html:lang(zh-CN) .today-banner h1 {
 [data-theme='dark'] .feel-neutral {
   --face-color: #d9bf76;
 }
-[data-theme='dark'] .feel-dissatisfied {
+[data-theme='dark'] .feel-skipped {
   --face-color: #e0a89a;
 }
 .feeling-panel {
@@ -1805,7 +1805,7 @@ html:lang(zh-CN) .today-banner h1 {
   z-index: 7;
   top: calc(100% + 3px);
   width: min(216px, calc(100vw - 16px));
-  padding: 10px 8px 2px;
+  padding: 5px 8px 8px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
@@ -1817,9 +1817,14 @@ html:lang(zh-CN) .today-banner h1 {
   bottom: calc(100% + 3px);
 }
 .feeling-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 32px;
   font-size: 13px;
   font-weight: 600;
-  padding: 1px 4px 8px;
+  padding-inline: 4px;
 }
 .feeling-choices {
   display: grid;
@@ -1846,25 +1851,14 @@ html:lang(zh-CN) .today-banner h1 {
 .feeling-panel button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px var(--forest);
 }
-.feeling-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 6px;
-  border-top: 1px solid var(--line);
-}
-.feeling-actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 38px;
+.feeling-clear {
+  min-height: 32px;
   min-width: 48px;
-  padding: 4px 6px;
-  margin-block: 2px;
+  padding: 3px 4px;
   border-radius: 5px;
   color: var(--muted);
   font-size: 12px;
+  font-weight: 400;
 }
 .week-feeling {
   display: inline-flex;
@@ -1878,7 +1872,7 @@ html:lang(zh-CN) .today-banner h1 {
   height: 16px;
 }
 @media (pointer: coarse) {
-  .feeling-actions button {
+  .feeling-clear {
     min-height: 44px;
   }
 }

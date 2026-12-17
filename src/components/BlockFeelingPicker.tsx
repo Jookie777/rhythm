@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { CircleDot, CircleMinus, Frown, Meh, Smile, SmilePlus } from 'lucide-react';
+import { CircleDot, CircleMinus, Meh, Smile, SmilePlus } from 'lucide-react';
 import {
   blockFeeling,
   satisfactionLevels,
@@ -12,8 +12,7 @@ import { updateDay } from '../data/store';
 const faces = {
   satisfied: { label: '满意', Icon: Smile },
   neutral: { label: '一般', Icon: Meh },
-  dissatisfied: { label: '不满意', Icon: Frown },
-  skipped: { label: '没做', Icon: CircleMinus },
+  skipped: { label: '基本没做', Icon: CircleMinus },
   done: { label: '已做，未评价', Icon: CircleDot },
   unrated: { label: '未记录', Icon: SmilePlus },
 };
@@ -131,7 +130,14 @@ export function BlockFeelingPicker({
           className={'feeling-panel' + (placement.above ? ' above' : '')}
           style={{ left: placement.left }}
         >
-          <div className="feeling-question">对这段时间满意吗？</div>
+          <div className="feeling-question">
+            这个时段怎么样？
+            {mark && (
+              <button type="button" className="feeling-clear" onClick={() => choose(null)}>
+                清除记录
+              </button>
+            )}
+          </div>
           <div className="feeling-choices">
             {satisfactionLevels.map((level) => (
               <button
@@ -144,21 +150,6 @@ export function BlockFeelingPicker({
                 {faces[level].label}
               </button>
             ))}
-          </div>
-          <div className="feeling-actions">
-            <button
-              type="button"
-              aria-pressed={mark === 'skipped'}
-              onClick={() => choose('skipped')}
-            >
-              <CircleMinus size={14} aria-hidden="true" />
-              没做
-            </button>
-            {mark && (
-              <button type="button" onClick={() => choose(null)}>
-                清除记录
-              </button>
-            )}
           </div>
         </div>
       )}
