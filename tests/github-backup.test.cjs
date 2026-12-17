@@ -48,6 +48,7 @@ test(
     const recipient = execFileSync('age-keygen', ['-y', key], { encoding: 'utf8' }).trim();
     const config = { device: randomUUID(), recipient };
     const book = { version: 3, days: [], entries: [], todos: [], prefs: initialPrefs() };
+    book.prefs.north = '加密测试：这句话不应出现在上传文件中。';
     const root = join(dir, 'backups'),
       pd = join(root, profile),
       latest = join(pd, 'latest.json');

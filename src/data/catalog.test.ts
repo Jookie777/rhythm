@@ -57,6 +57,7 @@ test('跨夜睡眠只算一次；次日预约、溢出和重排都尊重日期�
 test('旧备份可直接读取；同日多次状态、固定时长、手册与调整快照均能随新版备份往返', () => {
   const p = initialPrefs(),
     d = newDay('2026-12-13');
+  p.north = '午饭后出门走一圈。';
   d.check = {
     energy: 'Low',
     mind: 'Groggy',

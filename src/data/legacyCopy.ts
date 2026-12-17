@@ -129,9 +129,9 @@ const protocolDefaults: Record<string, Record<string, string>> = {
     'Give it a little space in the hours ahead.': '在接下来的时间里，给它留一个位置。',
   },
 };
+const retiredNorth = '生活有安排，也有余地；心里有方向，脚步可以慢。';
 const principles: Record<string, string> = {
-  'Structured without being rigid. Free without being scattered.':
-    '生活有安排，也有余地；心里有方向，脚步可以慢。',
+  'Structured without being rigid. Free without being scattered.': retiredNorth,
   'I can begin again at any point in the day.': '一天里的任何时候，我都可以重新开始。',
   'Rest is something I can choose on purpose.': '休息也是我主动做的选择。',
   'Make room for movement, music, and the people I love.': '给运动、音乐和我在乎的人留点时间。',
@@ -165,9 +165,15 @@ export function localizedDay(d: Day): Day {
   };
 }
 export function localizedPrefs(p: Prefs): Prefs {
+  const north = translated(p.north, principles);
   return {
     ...p,
-    north: translated(p.north, principles),
+    north: north === retiredNorth ? '' : north,
+    ...(p.thoughts && {
+      thoughts: p.thoughts.filter(
+        (t) => t.id !== 'north' || translated(t.text, principles) !== retiredNorth,
+      ),
+    }),
     principles: p.principles.map((s) => translated(s, principles)),
     routines: p.routines.map((r) => {
       const rows = Object.hasOwn(routineDefaults, r.id) ? routineDefaults[r.id] : undefined;

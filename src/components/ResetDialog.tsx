@@ -33,6 +33,7 @@ export function ResetDialog() {
   const current = [...day.resets].reverse().find((r) => !r.ended);
   const [eventId, setId] = useState(modal?.id ?? current?.id ?? '');
   const r = day.resets.find((e) => e.id === eventId);
+  const pin = pinnedThought(prefs);
   const patch = (p: Partial<ResetEvent>) => {
     if (!r) return;
     setDay({ ...day, resets: day.resets.map((v) => (v.id === r.id ? { ...v, ...p } : v)) });
@@ -57,8 +58,8 @@ export function ResetDialog() {
                         id,
                         trigger: p.title,
                         protocolId: p.id,
-                        reminder: (pinnedThought(prefs)?.protocolId === p.id
-                          ? pinnedThought(prefs)
+                        reminder: (pin?.protocolId === p.id
+                          ? pin
                           : [...thoughtsOf(prefs)].reverse().find((t) => t.protocolId === p.id)
                         )?.text,
                         steps: [...p.steps],
@@ -77,10 +78,12 @@ export function ResetDialog() {
             );
           })}
         </div>
-        <div className="principle-slip">
-          <Feather size={16} />
-          <p>{pinnedThought(prefs)?.text || '先做一个小动作。'}</p>
-        </div>
+        {pin && (
+          <div className="principle-slip">
+            <Feather size={16} />
+            <p>{pin.text}</p>
+          </div>
+        )}
       </Modal>
     );
   if (!r.ended)

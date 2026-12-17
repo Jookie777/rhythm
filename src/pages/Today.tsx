@@ -70,8 +70,6 @@ export function Today() {
           <div className="banner-meta">
             <div className="hero-date">
               <Sun size={14} />
-              {isToday ? '今日手记' : '日间手记'}
-              <span className="mini-dot" />
               {isToday ? clock(at) : dateLabel(date)}
             </div>
             <button type="button" className="banner-write" onClick={() => write('Daily note')}>
@@ -79,11 +77,8 @@ export function Today() {
               随手写几句
             </button>
           </div>
-          <h1>
-            {isToday ? '今天，' : '这一天，'}
-            <em>按自己的节奏。</em>
-          </h1>
-          {pin ? (
+          <h1>{isToday ? '今日安排' : '当日安排'}</h1>
+          {pin && (
             <button
               type="button"
               className="banner-principle"
@@ -95,8 +90,6 @@ export function Today() {
               <span>{pin.text}</span>
               <ChevronRight size={13} />
             </button>
-          ) : (
-            <p className="banner-tagline">用心过日子，不必时刻用力。</p>
           )}
         </div>
         <span className="plate" aria-hidden="true">

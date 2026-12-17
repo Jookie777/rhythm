@@ -8,8 +8,10 @@ import {
   keyDate,
   newDay,
   offset,
+  pinnedThought,
   replan,
   splitRemaining,
+  thoughtsOf,
   weekStart,
 } from './model.ts';
 test('dates are local calendar days across year boundaries and daylight-saving transitions', () => {
@@ -70,6 +72,23 @@ test('backup validation rejects malformed archives before replacing data', () =>
 import { localizedDay, localizedPrefs } from './legacyCopy.ts';
 import { dayMode, activity, recordedLabel } from './labels.ts';
 import { clock, formatDate } from './model.ts';
+test('旧手册不再自动展示系统寄语，用户收藏和主动置顶的原文保留', () => {
+  const oldQuote = '生活有安排，也有余地；心里有方向，脚步可以慢。';
+  const mine = { id: 'mine', type: '原则' as const, text: '练声前先把手机放回包里。' };
+  const old = {
+    ...initialPrefs(),
+    north: oldQuote,
+    pin: 'north',
+    thoughts: [{ id: 'north', type: '原则' as const, text: oldQuote }, mine],
+  };
+  const migrated = localizedPrefs(old);
+  assert.deepEqual(thoughtsOf(migrated), [mine]);
+  assert.equal(pinnedThought(migrated), undefined);
+  assert.equal(pinnedThought({ ...migrated, pin: undefined }), undefined);
+  assert.deepEqual(pinnedThought({ ...migrated, pin: mine.id }), mine);
+  const edited = localizedPrefs({ ...old, north: mine.text, thoughts: undefined });
+  assert.equal(pinnedThought(edited)?.text, mine.text);
+});
 test('旧版系统文案转为中文，个人手记、心愿、备注和自定义步骤保持原样', () => {
   const day = newDay('2026-12-13');
   const custom = 'My walk along the river';

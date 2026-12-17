@@ -265,12 +265,8 @@ export function withCurrentProtocols(prefs: Prefs): Prefs {
 }
 
 export const initialPrefs = (): Prefs => ({
-  north: '生活有安排，也有余地；心里有方向，脚步可以慢。',
-  principles: [
-    '一天里的任何时候，我都可以重新开始。',
-    '休息也是我主动做的选择。',
-    '给运动、音乐和我在乎的人留点时间。',
-  ],
+  north: '',
+  principles: [],
   routines: [
     {
       id: 'morning',
@@ -400,7 +396,7 @@ export const thoughtsOf = (p: Prefs): Thought[] =>
     ...p.principles.map((text, i) => ({ id: 'principle-' + i, type: '原则' as const, text })),
   ];
 export const pinnedThought = (p: Prefs) =>
-  p.pin === '' ? undefined : (thoughtsOf(p).find((t) => t.id === p.pin) ?? thoughtsOf(p)[0]);
+  p.pin ? thoughtsOf(p).find((t) => t.id === p.pin) : undefined;
 export const microSteps = (p: Prefs) => [
   ...new Set([
     '喝一杯水。',

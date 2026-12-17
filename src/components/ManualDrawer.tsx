@@ -39,21 +39,23 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
       <div className="manual-content" key={section}>
         {section === '想记住的话' ? (
           <>
-            <section className="philosophy">
-              <div>
-                <Eyebrow>
-                  <Pin size={14} /> 今日置顶
-                </Eyebrow>
-                <h2>{pin?.text ?? '留一句自己想记住的话。'}</h2>
-                <button
-                  className="text-link"
-                  onClick={() => open({ type: 'thought', id: pin?.id })}
-                >
-                  编辑这句话 <ArrowUpRight size={14} />
-                </button>
-              </div>
-              <img src="/art/sprig.svg" alt="" />
-            </section>
+            {pin && (
+              <section className="philosophy">
+                <div>
+                  <Eyebrow>
+                    <Pin size={14} /> 今日置顶
+                  </Eyebrow>
+                  <h2>{pin.text}</h2>
+                  <button
+                    className="text-link"
+                    onClick={() => open({ type: 'thought', id: pin.id })}
+                  >
+                    编辑这句话 <ArrowUpRight size={14} />
+                  </button>
+                </div>
+                <img src="/art/sprig.svg" alt="" />
+              </section>
+            )}
             <div className="section-heading book-section">
               <h3>我的收藏</h3>
               <Button variant="outline" onClick={() => open({ type: 'thought' })}>
@@ -94,7 +96,7 @@ export function ManualDrawer({ onClose, status }: { onClose: () => void; status:
                 ))}
             </div>
             {!all.some((t) => filter === '全部' || t.type === filter) && (
-              <p className="empty">这一页还空着。有想留下的话，再来写。</p>
+              <p className="empty">暂无记录</p>
             )}
           </>
         ) : section === '调整方法' ? (
