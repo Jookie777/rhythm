@@ -1,9 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
   Check,
-  ChevronDown,
   Clock3,
   Plus,
   Search,
@@ -25,19 +22,17 @@ import {
   catalog,
   durationFor,
   groupInfo,
-  lengthLabel,
   occupiedFor,
   planDraft,
   presetById,
   scheduleStart,
-  timeRange,
-  toMinutes,
   type DraftPick,
   type Preset,
   type StartPolicy,
 } from '../data/catalog';
 import { setDay, setPrefs } from '../data/store';
-import { Button, Field, Modal } from './ui';
+import { Button, Modal } from './ui';
+import { DraftBlockRow } from './DraftBlockRow';
 export const groupIcons: Record<Group, LucideIcon> = {
   main: BriefcaseBusiness,
   errands: ReceiptText,
@@ -54,11 +49,6 @@ const combos = [
   { name: '周末组合', ids: ['yoga', 'book', 'family-call', 'dinner'] },
 ];
 const often = ['yoga', 'work', 'gym', 'voice', 'piano', 'cook'];
-const clockAt = (start: string, duration: number) => {
-  if (!start || duration < 1) return '';
-  const end = (toMinutes(start) + duration) % 1440;
-  return String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0');
-};
 type Category = Group | 'often' | 'all' | 'combo';
 export function Composer() {
   const { day, date, days, prefs, now, today, close, notify } = useApp();
@@ -67,15 +57,17 @@ export function Composer() {
     [category, setCategory] = useState<Category>('often');
   const [policy, setPolicy] = useState<StartPolicy>('auto'),
     [specified, setSpecified] = useState('07:00'),
-    [settings, setSettings] = useState(false),
     [edit, setEdit] = useState<string | null>(null);
   const search = useRef<HTMLInputElement>(null),
     library = [...catalog, ...(prefs.activities ?? [])],
     name = query.trim(),
     term = name.toLocaleLowerCase();
   const first = picks.find((x) => x.timing !== 'loose');
+  const hasAuto = picks.some((p) => !p.timing || p.timing === 'auto');
+  const batchStart = picks.length > 1 && hasAuto;
+  const activePolicy = hasAuto && (batchStart || policy !== 'at' || specified) ? policy : 'auto';
   const from = scheduleStart(
-    policy,
+    activePolicy,
     day.blocks,
     nowTime(now),
     specified,
@@ -117,7 +109,7 @@ export function Composer() {
   function add(items: DraftPick[]) {
     setPicks((xs) => [...xs, ...items]);
     setQuery('');
-    setEdit(null);
+    setEdit(items.length === 1 ? items[0].key : null);
   }
   function addCustom() {
     const group = groups.find((g) => g === category) ?? 'errands';
@@ -125,6 +117,7 @@ export function Composer() {
   }
   function patch(id: string, vals: Partial<DraftPick>) {
     setPicks((xs) => xs.map((x) => (x.key === id ? { ...x, ...vals } : x)));
+    if (picks.length === 1 && vals.timing) setPolicy('auto');
   }
   function move(i: number, n: number) {
     setPicks((xs) => {
@@ -154,7 +147,7 @@ export function Composer() {
   }
   return (
     <Modal wide title="安排行程" kicker="当天行程" onClose={close}>
-      <p className="dialog-intro">选几件想做的事，时间会自动排好。</p>
+      <p className="dialog-intro">选活动就会自动排时间。想定在几点，直接改开始或结束时间。</p>
       <div className="picker-search">
         <Search size={17} />
         <input
@@ -255,214 +248,72 @@ export function Composer() {
           <div className="queue-head">
             <div className="eyebrow">
               <Clock3 size={14} />
-              时间预览 · {picks.length} 项
+              待加入 · {picks.length} 项
             </div>
-            <button
-              className="timing-toggle"
-              onClick={() => setSettings(!settings)}
-              aria-label="调整起排方式"
-              aria-expanded={settings}
-            >
-              {policy === 'auto'
-                ? '自动安排'
-                : policy === 'now'
-                  ? '从现在开始'
-                  : (specified || '指定时间') + ' 起'}
-              <ChevronDown size={13} />
-            </button>
           </div>
-          {settings && (
-            <div className="timing-settings">
-              <Field label="从哪里开始排">
-                <select
-                  value={policy}
+          {batchStart && (
+            <div className="batch-start">
+              <label>
+                自动时段起点
+                <input
+                  type="time"
+                  value={from.time}
                   onChange={(e) => {
-                    const next = e.target.value as StartPolicy;
-                    if (next === 'at') setSpecified(from.time || '07:00');
-                    setPolicy(next);
+                    setSpecified(e.target.value);
+                    setPolicy('at');
                   }}
+                />
+              </label>
+              {date === today && (
+                <button
+                  type="button"
+                  className="text-link"
+                  aria-pressed={policy === 'now'}
+                  onClick={() => setPolicy('now')}
                 >
-                  <option value="auto">自动安排</option>
-                  {date === today && <option value="now">从现在开始</option>}
-                  <option value="at">指定时间</option>
-                </select>
-              </Field>
-              {policy === 'at' ? (
-                <Field label="起排时间">
-                  <input
-                    type="time"
-                    value={specified}
-                    required
-                    onChange={(e) => setSpecified(e.target.value)}
-                  />
-                </Field>
-              ) : (
-                <p>
-                  {policy === 'auto'
-                    ? '接续已有行程。空白日优先用活动的常用时间；今天临时加的事，从现在开始。'
-                    : '从当前时间起，自动避开已有安排。'}
-                </p>
+                  从现在排
+                </button>
+              )}
+              {policy !== 'auto' && (
+                <button type="button" className="text-link" onClick={() => setPolicy('auto')}>
+                  恢复默认
+                </button>
               )}
             </div>
           )}
           <ol className="draft-list">
-            {rows.map((x, i) => {
-              const b = preview.get(x.key),
-                editing = edit === x.key;
-              return (
-                <li key={x.key}>
-                  <button
-                    type="button"
-                    className="draft-summary"
-                    aria-label={'调整「' + x.preset.name + '」'}
-                    aria-expanded={editing}
-                    onClick={() => setEdit(editing ? null : x.key)}
-                  >
-                    <span className="draft-index">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="draft-name">
-                      <b>{x.preset.name}</b>
-                      <small>{groupInfo[x.preset.group].name}</small>
-                    </span>
-                    <span className="draft-range">
-                      {b ? timeRange(b) : '待调整'}
-                      <small>{x.timing === 'loose' ? '' : lengthLabel(x.duration)}</small>
-                    </span>
-                    <ChevronDown size={13} />
-                  </button>
-                  {editing && (
-                    <div className="draft-edit">
-                      <div className="form-two">
-                        <Field label="安排方式">
-                          <select
-                            value={x.timing ?? 'auto'}
-                            onChange={(e) => {
-                              const timing = e.target.value as DraftPick['timing'];
-                              patch(x.key, {
-                                timing,
-                                anchor: x.anchor || b?.start || from.time,
-                                duration: x.duration || 30,
-                              });
-                            }}
-                          >
-                            <option value="auto">自动安排</option>
-                            <option value="fixed">指定起止时间</option>
-                            <option value="loose">随时，不占时间</option>
-                          </select>
-                        </Field>
-                        {x.timing !== 'fixed' && x.timing !== 'loose' && (
-                          <Field label="时长（分钟）">
-                            <input
-                              type="number"
-                              min="1"
-                              max="1439"
-                              aria-label={x.preset.name + '时长'}
-                              value={x.duration || ''}
-                              onChange={(e) => patch(x.key, { duration: Number(e.target.value) })}
-                            />
-                          </Field>
-                        )}
-                        {x.custom && (
-                          <Field label="活动分类">
-                            <select
-                              value={x.preset.group}
-                              onChange={(e) =>
-                                patch(x.key, {
-                                  preset: { ...x.preset, group: e.target.value as Group },
-                                })
-                              }
-                            >
-                              {groups.map((g) => (
-                                <option key={g} value={g}>
-                                  {groupInfo[g].name}
-                                </option>
-                              ))}
-                            </select>
-                          </Field>
-                        )}
-                      </div>
-                      {x.timing === 'fixed' && (
-                        <div className="form-two">
-                          <Field label="开始时间">
-                            <input
-                              type="time"
-                              value={x.anchor ?? ''}
-                              onChange={(e) => patch(x.key, { anchor: e.target.value })}
-                            />
-                          </Field>
-                          <Field
-                            label={
-                              '结束时间' +
-                              (x.anchor && toMinutes(x.anchor) + x.duration >= 1440
-                                ? '（次日）'
-                                : '')
-                            }
-                          >
-                            <input
-                              type="time"
-                              value={clockAt(x.anchor ?? '', x.duration)}
-                              onChange={(e) =>
-                                patch(x.key, {
-                                  duration:
-                                    e.target.value && x.anchor
-                                      ? (toMinutes(e.target.value) - toMinutes(x.anchor) + 1440) %
-                                        1440
-                                      : 0,
-                                })
-                              }
-                            />
-                          </Field>
-                        </div>
-                      )}
-                      {(x.custom || x.duration !== durationFor(x.preset, prefs) || x.remember) && (
-                        <label className="tick-line">
-                          <input
-                            type="checkbox"
-                            checked={!!x.remember}
-                            onChange={(e) => patch(x.key, { remember: e.target.checked })}
-                          />
-                          {x.custom ? '把这个活动存入常用' : '下次也用这个时长'}
-                        </label>
-                      )}
-                      <div className="draft-tools">
-                        <button
-                          className="text-link"
-                          onClick={() => {
-                            setPicks((xs) => xs.filter((v) => v.key !== x.key));
-                            setEdit(null);
-                          }}
-                        >
-                          移出本次安排
-                        </button>
-                        <span />
-                        {mayReorder && (
-                          <>
-                            <button
-                              className="icon-button"
-                              disabled={i === 0}
-                              aria-label={'上移' + x.preset.name}
-                              onClick={() => move(i, -1)}
-                            >
-                              <ArrowUp size={14} />
-                            </button>
-                            <button
-                              className="icon-button"
-                              disabled={i === picks.length - 1}
-                              aria-label={'下移' + x.preset.name}
-                              onClick={() => move(i, 1)}
-                            >
-                              <ArrowDown size={14} />
-                            </button>
-                          </>
-                        )}
-                        <button className="text-link" onClick={() => setEdit(null)}>
-                          收起
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
+            {rows.map((x, i) => (
+              <DraftBlockRow
+                key={x.key}
+                pick={x}
+                preview={preview.get(x.key)}
+                usualDuration={durationFor(x.preset, prefs)}
+                editing={edit === x.key}
+                index={i}
+                count={picks.length}
+                startOverride={picks.length === 1 && activePolicy !== 'auto'}
+                onFromNow={
+                  date === today && picks.length === 1 && activePolicy !== 'now'
+                    ? () => {
+                        patch(x.key, {
+                          timing: 'auto',
+                          anchor: undefined,
+                          duration: x.duration || durationFor(x.preset, prefs),
+                        });
+                        setPolicy('now');
+                      }
+                    : undefined
+                }
+                onToggle={() => setEdit(edit === x.key ? null : x.key)}
+                onPatch={(vals) => patch(x.key, vals)}
+                onMove={mayReorder ? (n) => move(i, n) : undefined}
+                onRemove={() => {
+                  setPicks((xs) => xs.filter((p) => p.key !== x.key));
+                  if (edit === x.key) setEdit(null);
+                  if (picks.length === 1) setPolicy('auto');
+                }}
+              />
+            ))}
           </ol>
         </section>
       )}
@@ -472,7 +323,7 @@ export function Composer() {
         </p>
       )}
       <div className="composer-foot">
-        <small>{picks.length ? '点一个时段可微调' : '可连续选择多个活动'}</small>
+        <small>{picks.length > 1 ? '点时间可单独调整' : ''}</small>
         <Button variant="primary" onClick={save} disabled={!picks.length || !!plan.error}>
           <Check size={15} />
           加入当天行程

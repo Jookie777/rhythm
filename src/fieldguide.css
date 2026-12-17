@@ -958,31 +958,75 @@
   font-size: 12px;
   padding: 12px 0;
 }
-.timing-toggle {
-  display: inline-flex;
+.batch-start,
+.batch-start label,
+.draft-row-head,
+.draft-time-actions,
+.draft-order {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 8px;
-  background: var(--wash);
-  color: var(--forest);
-  border-radius: 6px;
-  font-size: 11px;
 }
-.timing-settings,
+.batch-start {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.batch-start label {
+  gap: 7px;
+}
+.batch-start input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 4px 6px;
+  font: inherit;
+}
+.batch-start .text-link,
+.draft-time-actions .text-link {
+  font-size: 12px;
+}
+.batch-start [aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .draft-edit {
-  margin: 6px 0 8px;
+  margin: 0 0 9px;
   background: var(--wash);
   border-radius: 8px;
-  padding: 8px 13px;
+  padding: 7px 12px;
 }
-.timing-settings .field,
 .draft-edit .field {
-  margin: 7px 0;
+  margin: 4px 0;
+  min-width: 0;
 }
-.timing-settings p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 5px 0;
+.draft-clocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.7fr);
+  gap: 9px;
+}
+.draft-clocks .field input {
+  width: 100%;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.draft-time-actions {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  min-height: 30px;
+}
+.draft-order {
+  gap: 3px;
+  margin-left: auto;
+}
+.draft-row-head {
+  gap: 4px;
+}
+.draft-remove {
+  flex-shrink: 0;
 }
 .draft-list {
   margin: 5px 0 0;
@@ -993,7 +1037,8 @@
   border-bottom: 1px solid var(--line);
 }
 .draft-summary {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: 11px;
   align-items: center;
@@ -1004,10 +1049,6 @@
 .draft-summary:hover,
 .draft-summary[aria-expanded='true'] {
   background: var(--wash);
-}
-.draft-index {
-  font: italic 16px var(--serif);
-  color: var(--warm);
 }
 .draft-name,
 .draft-range {
@@ -1035,19 +1076,10 @@
   font-weight: 400;
   font-size: 10.5px;
 }
-.draft-tools,
 .composer-foot {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.draft-tools {
-  border-top: 1px solid var(--line);
-  margin-top: 9px;
-  padding-top: 6px;
-}
-.draft-tools > span {
-  flex: 1;
 }
 .composer-foot {
   position: sticky;
@@ -1135,8 +1167,26 @@
   .composer-foot .btn {
     min-height: 41px;
   }
-  .draft-edit .form-two {
-    gap: 9px;
+  .draft-clocks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .draft-clocks > .field:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .draft-clocks > .field:last-child input {
+    width: 5em;
+  }
+  .draft-clocks input,
+  .batch-start input {
+    font-size: 16px;
+  }
+  .draft-time-actions .text-link,
+  .batch-start .text-link {
+    min-height: 40px;
   }
 }
 @media (pointer: coarse) and (max-width: 1000px) {
