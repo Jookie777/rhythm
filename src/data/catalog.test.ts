@@ -174,8 +174,14 @@ test('起点只有一套规则；自定义、固定、自动和随时的活动�
     planDraft([night], '07:00', [], true, [block('约定', 'Focus', '', '06:30', '08:00')]).error,
     /重叠/,
   );
-  const copy = duplicateBlock({ ...busy, tasks: ['准备材料'] }, 'copy', [busy], []);
+  const copy = duplicateBlock(
+    { ...busy, completedAt: '2026-12-13T17:00:00Z', tasks: ['准备材料'] },
+    'copy',
+    [busy],
+    [],
+  );
   assert.equal(copy.id, 'copy');
+  assert.equal(copy.completedAt, null);
   assert.deepEqual(copy.tasks, ['准备材料']);
   assert.equal(timeRange(copy), '17:00–次日 01:00');
 });

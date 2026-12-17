@@ -296,7 +296,15 @@ export function planDraft(
   return { blocks: ordered(blocks), error: '' };
 }
 export function duplicateBlock(b: Block, id: string, occupied: Block[], following: Block[]): Block {
-  const copy = { ...b, id, tasks: [...b.tasks], start: '', end: '', overnight: false };
+  const copy = {
+    ...b,
+    id,
+    completedAt: null,
+    tasks: [...b.tasks],
+    start: '',
+    end: '',
+    overnight: false,
+  };
   if (b.overnight || !b.start || !b.end || lengthOf(b) <= 0) return copy;
   const p: Picked = {
     key: id,

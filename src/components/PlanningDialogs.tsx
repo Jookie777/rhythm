@@ -539,7 +539,7 @@ export function TemplatesDialog() {
               setDay({
                 ...day,
                 mode: tpl.mode,
-                blocks: tpl.blocks.map((b) => ({ ...b, id: uid() })),
+                blocks: tpl.blocks.map((b) => ({ ...b, id: uid(), completedAt: null })),
                 archived: [...day.archived, ...day.blocks],
               });
               close();
@@ -559,7 +559,12 @@ export function TemplatesDialog() {
             ...prefs,
             templates: [
               ...prefs.templates,
-              { id: uid(), title: name.trim(), mode: day.mode, blocks: day.blocks },
+              {
+                id: uid(),
+                title: name.trim(),
+                mode: day.mode,
+                blocks: day.blocks.map((b) => ({ ...b, completedAt: null })),
+              },
             ],
           });
           setName('');

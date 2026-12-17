@@ -58,6 +58,20 @@ test('a late reset can leave the remainder entirely open', () => {
   assert.equal(next.blocks.length, 0);
   assert.equal(next.archived.length, d.blocks.length);
 });
+test('已完成时段重排后仍留在原时间，也不再列作剩余事项', () => {
+  const day = newDay('2026-12-13');
+  const finished = {
+    ...block('加班', 'Focus', '', '13:00', '14:00'),
+    completedAt: '2026-12-13T14:00:00Z',
+  };
+  const loose = { ...block('取快递', 'Open space'), completedAt: finished.completedAt };
+  const later = block('练琴', 'Music', '', '18:00', '18:30');
+  day.blocks = [finished, later, loose];
+  assert.deepEqual(splitRemaining(day.blocks, '15:00').remaining, [later]);
+  const next = replan(day, '15:00', [], '', 'Slow');
+  assert.deepEqual(next.blocks, [finished, loose]);
+  assert.deepEqual(next.archived, [later]);
+});
 test('backup validation rejects malformed archives before replacing data', () => {
   const valid = { version: 1, days: [newDay('2026-12-13')], entries: [], prefs: initialPrefs() };
   assert.equal(backupSchema.safeParse(valid).success, true);

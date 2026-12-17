@@ -95,10 +95,17 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
     assert.equal(find('回一条消息').blockId, shared.id);
     assert.ok(find('整理证件').blockId);
     const sharedBlock = within(timeline().getByRole('group', { name: '处理杂务' }));
-    assert.equal(sharedBlock.getAllByRole('checkbox').length, 3);
+    assert.equal(sharedBlock.getAllByRole('checkbox', { name: /^完成「/ }).length, 3);
+    const whole = sharedBlock.getByRole('checkbox', { name: '完成时段「处理杂务」' });
+    await click(whole);
+    assert.equal(whole.checked, true);
+    assert.equal(cb(sharedBlock, '整理证件').checked, false);
     await click(sharedBlock.getByText('整理证件'));
     assert.equal(ui.queryByRole('dialog'), null);
     assert.equal(cb(completed(daily()), '整理证件').checked, true);
+    await click(whole);
+    assert.equal(whole.checked, false);
+    assert.equal(cb(sharedBlock, '整理证件').checked, true);
     // Moving to a date with no Day record is valid. It still appears in the calendar.
     await menu(life(), more('预约签证'), '编辑与安排');
     await fill(dialog().getByLabelText('安排在哪一天（可以留空）'), tomorrow);
@@ -135,7 +142,8 @@ test('生活待办只记一次：排到所选日期、挂入时段、跨清单�
       [find('预约签证').scope, find('预约签证').date, find('预约签证').blockId],
       ['life', null, null],
     );
-    assert.equal(timeline().queryByRole('checkbox'), null);
+    assert.equal(timeline().queryAllByRole('checkbox', { name: /^完成「/ }).length, 0);
+    assert.equal(timeline().getByRole('checkbox', { name: /^完成时段「/ }).checked, false);
     assert.ok(timeline().getByText('11:00–11:45'), 'a time block is independently editable');
   } finally {
     await act(async () => root.unmount());

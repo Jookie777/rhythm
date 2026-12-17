@@ -1,6 +1,5 @@
 import { BlockChecklist } from './TodoList';
 import { inBlock } from '../data/todos';
-import { ListTodo } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import {
   closestCenter,
@@ -20,7 +19,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ActionMenu } from './ActionMenu';
-import { GripVertical, Pencil, Copy, Trash2, Undo2, X } from 'lucide-react';
+import { Check, GripVertical, ListTodo, Pencil, Copy, Trash2, Undo2, X } from 'lucide-react';
 import { useApp } from '../appContext';
 import { nowTime, offset, type Block } from '../data/model';
 import { timeRange, groupInfo, groupOf, lengthLabel, lengthOf, moveBlock } from '../data/catalog';
@@ -247,6 +246,40 @@ function SortableBlocks({
   );
 }
 
+export function BlockCompletion({
+  block,
+  date,
+  archived = false,
+}: {
+  block: Block;
+  date: string;
+  archived?: boolean;
+}) {
+  return (
+    <label
+      className="block-completion"
+      title={block.completedAt ? '撤销时段完成标记' : '将时段标为已完成'}
+    >
+      <input
+        type="checkbox"
+        checked={!!block.completedAt}
+        aria-label={'完成时段「' + block.title + '」'}
+        onChange={(e) => {
+          const completedAt = e.target.checked ? new Date().toISOString() : null;
+          const list = archived ? 'archived' : 'blocks';
+          updateDay(date, (day) => ({
+            ...day,
+            [list]: day[list].map((b) => (b.id === block.id ? { ...b, completedAt } : b)),
+          }));
+        }}
+      />
+      <span className="check-mark" aria-hidden="true">
+        {block.completedAt && <Check size={15} strokeWidth={2.5} />}
+      </span>
+    </label>
+  );
+}
+
 function BlockRow({
   block: b,
   canDrag,
@@ -282,6 +315,7 @@ function BlockRow({
       className={
         'flow-line draggable-line ' +
         (current ? 'is-current ' : '') +
+        (b.completedAt ? 'block-complete ' : '') +
         (isDragging ? 'dragging' : '')
       }
       style={{ transform: CSS.Translate.toString(transform), transition }}
@@ -305,27 +339,30 @@ function BlockRow({
         <i />
       </div>
       <div className="flow-block" role="group" aria-label={b.title}>
-        <button
-          type="button"
-          className="block-summary"
-          aria-label={'编辑「' + b.title + '」'}
-          onClick={() => open({ type: 'block', id: b.id })}
-        >
-          <span className={'kind-icon tone-' + g}>
-            <I size={18} />
-          </span>
-          <span className="flow-text">
-            <span className="block-title">
-              {b.title}
-              {current && <small className="now-tag">此刻</small>}
+        <div className="block-heading-row">
+          <BlockCompletion block={b} date={date} />
+          <button
+            type="button"
+            className="block-summary"
+            aria-label={'编辑「' + b.title + '」'}
+            onClick={() => open({ type: 'block', id: b.id })}
+          >
+            <span className="flow-text">
+              <span className="block-title">
+                <span className="activity-name">{b.title}</span>
+                {current && <small className="now-tag">此刻</small>}
+              </span>
+              <span className="block-detail">
+                <span className={'block-category tone-' + g} aria-hidden="true">
+                  <I size={12} />
+                </span>
+                {groupInfo[g].name}
+                {b.detail ? ' · ' + b.detail : ''}
+              </span>
             </span>
-            <span className="block-detail">
-              {groupInfo[g].name}
-              {b.detail ? ' · ' + b.detail : ''}
-            </span>
-          </span>
-          <span className="flow-end">{lengthOf(b) > 0 ? lengthLabel(lengthOf(b)) : ''}</span>
-        </button>
+            <span className="flow-end">{lengthOf(b) > 0 ? lengthLabel(lengthOf(b)) : ''}</span>
+          </button>
+        </div>
         <BlockChecklist id={b.id} />
       </div>
       <ActionMenu

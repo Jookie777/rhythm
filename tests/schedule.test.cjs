@@ -70,6 +70,12 @@ test('日程：改时间自动排序，触屏拖动预览后保存，行内删�
     await act(async () => root.render(createElement(App)));
     assert.deepEqual(titles(), ['练声', '健身', '做饭']);
     assert.ok(ui.getByText('19:00–20:30'));
+    const gymCheck = () => ui.getByRole('checkbox', { name: '完成时段「健身」' });
+    assert.equal(gymCheck().checked, false);
+    await click(gymCheck());
+    assert.equal(gymCheck().checked, true);
+    assert.deepEqual(store.snapshot().todos, []);
+    assert.equal(ui.queryByRole('dialog'), null);
     assert.equal(ui.queryByRole('menu'), null);
     await click(btn('「健身」的更多操作'));
     await act(async () => fireEvent.keyDown(document.activeElement, { key: 'ArrowDown' }));
@@ -132,6 +138,15 @@ test('日程：改时间自动排序，触屏拖动预览后保存，行内删�
     await act(async () => waitFor(async () => assert.deepEqual(await readTimes(), expected)));
     await act(async () => store.boot());
     assert.deepEqual(titles(), ['做饭', '健身', '练声']);
+    assert.equal(gymCheck().checked, true);
+    const backup = store.checkBackup(JSON.stringify(store.snapshot()));
+    await act(async () => store.restore(backup));
+    const nav = within(ui.getByRole('navigation', { name: '主导航', exact: true }));
+    await click(nav.getByRole('link', { name: '回望', exact: true }));
+    assert.ok(ui.getByRole('button', { name: '18:00–19:30 健身，已完成' }));
+    await click(nav.getByRole('link', { name: '今日', exact: true }));
+    await click(gymCheck());
+    assert.equal(gymCheck().checked, false);
     for (const name of ['练声', '健身', '做饭']) await remove(name);
     assert.ok(ui.getByText('今天想把时间留给什么？'));
     await click(btn('撤销'));

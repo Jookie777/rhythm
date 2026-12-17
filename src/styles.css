@@ -505,7 +505,7 @@ button:active:not(:disabled) {
 }
 .flow-block {
   --block-inset: 10px;
-  --block-icon: 38px;
+  --block-control: 38px;
   --block-gap: 15px;
   grid-column: 4;
   min-width: 0;
@@ -517,18 +517,21 @@ button:active:not(:disabled) {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.block-heading-row {
+  display: flex;
+  align-items: center;
+  padding-inline-start: var(--block-inset);
+}
 .block-summary {
-  width: 100%;
+  min-width: 0;
+  flex: 1;
   display: flex;
   align-items: center;
   text-align: start;
   gap: var(--block-gap);
-  padding: 15px 11px 15px var(--block-inset);
+  padding: 15px 11px 15px var(--block-gap);
   border-radius: inherit;
   min-height: 74px;
-}
-.block-summary .kind-icon {
-  width: var(--block-icon);
 }
 .flow-block:has(.block-checks) .block-summary {
   min-height: 44px;
@@ -1869,7 +1872,7 @@ input[type='checkbox'] {
   .flow-block {
     --block-gap: 11px;
     --block-inset: 7px;
-    --block-icon: 34px;
+    --block-control: 34px;
   }
   .flow-line {
     grid-template-columns: 40px 18px minmax(0, 1fr);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpRight, BookOpen, ChevronRight, Feather, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Check, ChevronRight, Feather, RotateCcw } from 'lucide-react';
 import { useApp } from '../appContext';
 import { dateLabel, formatDate, offset, weekStart, timeLabel } from '../data/model';
 import { timeRange, groupInfo, groupOf } from '../data/catalog';
@@ -43,7 +43,7 @@ export function Insights() {
             <h2>这一周，都安排了什么</h2>
           </div>
         </div>
-        <p className="section-sub">这里记的是计划。点开一天，可以查看或调整原来的安排。</p>
+        <p className="section-sub">勾号表示你已标记完成的时段。</p>
         <div className="week-board">
           {keys.map((k) => {
             const blocks = days[k]?.blocks ?? [];
@@ -66,6 +66,9 @@ export function Insights() {
                           key={b.id}
                           className={'week-block tone-' + g}
                           title={groupInfo[g].name}
+                          aria-label={
+                            timeRange(b) + ' ' + b.title + (b.completedAt ? '，已完成' : '')
+                          }
                           onClick={() => {
                             selectDate(k);
                             nav('Today');
@@ -73,7 +76,12 @@ export function Insights() {
                           }}
                         >
                           <small>{timeRange(b)}</small>
-                          <b>{b.title}</b>
+                          <b>
+                            {b.completedAt && (
+                              <Check className="week-done" size={13} aria-hidden="true" />
+                            )}
+                            {b.title}
+                          </b>
                         </button>
                       );
                     })

@@ -46,6 +46,7 @@ const blockSchema = z.object({
   group: z.enum(groups).optional(),
   preset: z.string().optional(),
   overnight: z.boolean().optional(),
+  completedAt: z.iso.datetime().nullable().optional(),
 });
 const checkSchema = z.object({
   energy: z.string(),
@@ -352,16 +353,18 @@ export const initialPrefs = (): Prefs => ({
   theme: 'Light',
 });
 export function splitRemaining(blocks: Block[], at: string) {
+  const unmarked = blocks.filter((b) => !b.completedAt);
   return {
-    past: blocks.filter((b) => b.start && !b.overnight && (b.end || b.start) <= at),
-    remaining: blocks.filter((b) => !b.start || b.overnight || (b.end || b.start) > at),
+    past: unmarked.filter((b) => b.start && !b.overnight && (b.end || b.start) <= at),
+    remaining: unmarked.filter((b) => !b.start || b.overnight || (b.end || b.start) > at),
   };
 }
 export function replan(day: Day, at: string, keep: string[], first: string, mode: Mode): Day {
   const { past, remaining } = splitRemaining(day.blocks, at);
-  const selected = remaining
-    .filter((b) => keep.includes(b.id))
-    .map((b) => ({ ...b, start: b.start && b.start < at ? at : b.start }));
+  const kept = new Set(remaining.filter((b) => keep.includes(b.id)).map((b) => b.id));
+  const selected = day.blocks
+    .filter((b) => b.completedAt || kept.has(b.id))
+    .map((b) => (!b.completedAt && b.start && b.start < at ? { ...b, start: at } : b));
   const blocks = first.trim()
     ? [block(first.trim(), 'Open space', '从这件小事重新开始。', at), ...selected]
     : selected;
